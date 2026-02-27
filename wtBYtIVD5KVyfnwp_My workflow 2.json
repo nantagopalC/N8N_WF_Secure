@@ -1,0 +1,100 @@
+{
+  "updatedAt": "2026-01-16T09:15:16.045Z",
+  "createdAt": "2026-01-07T15:20:17.100Z",
+  "id": "wtBYtIVD5KVyfnwp",
+  "name": "My workflow 2",
+  "active": false,
+  "isArchived": true,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -272,
+        0
+      ],
+      "id": "815c079b-e331-4106-acdf-21665edb4042",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "http://10.0.2.10:5002/api/tts",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "text",
+              "value": "Scheidungspapiere. Der Stapel weißen, unnachgiebigen Kartons landet mit einem leisen, aber ohrenbetäubenden Klatschen auf dem kleinen, verstellbaren Tisch vor meinem Krankenbett. Der Geruch von Desinfektionsmittel und der fade Geschmack von Angst im Mund, alles wird plötzlich überlagert von dem scharfen, beißenden Geruch von frisch gedrucktem Tonerpulver. Jürgen steht da, in seinem dunkelblauen Anzug, der so perfekt sitzt, dass er aus dieser sterilen Umgebung herausfällt. Er sieht nicht aus wie mein Mann. Er sieht aus wie ein Fremder, der mir eine Rechnung präsentiert. Sein Gesicht ist eine Maske aus Gleichgültigkeit, so hart und glatt wie die Kacheln an der Wand hinter ihm."
+            },
+            {
+              "name": "language_id",
+              "value": "de"
+            },
+            {
+              "name": "speaker_wav ",
+              "value": "/voice-samples/female_voice_reference.wav"
+            },
+            {
+              "name": "speed",
+              "value": "0.95"
+            },
+            {
+              "name": "temperature",
+              "value": "0.65"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -32,
+        0
+      ],
+      "id": "042fa871-2326-4069-aada-ec39d1cd5e8b",
+      "name": "HTTP Request"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": {},
+  "versionId": "342d029b-fbfb-4d50-b6c2-adc5b83102d1",
+  "activeVersionId": null,
+  "triggerCount": 0,
+  "shared": [
+    {
+      "updatedAt": "2026-01-07T15:20:17.100Z",
+      "createdAt": "2026-01-07T15:20:17.100Z",
+      "role": "workflow:owner",
+      "workflowId": "wtBYtIVD5KVyfnwp",
+      "projectId": "M3enN1bS40Alk4VU"
+    }
+  ],
+  "activeVersion": null,
+  "tags": []
+}

@@ -1,0 +1,437 @@
+{
+  "updatedAt": "2026-01-19T04:03:47.037Z",
+  "createdAt": "2026-01-16T07:35:18.443Z",
+  "id": "7QYhAD3JZomDZ1OU",
+  "name": "Automate Video Upload → Auto-Thumbnail → Google Drive",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -16,
+        -16
+      ],
+      "id": "8c4406dd-0747-45a8-8b95-b668b84e8be2",
+      "name": "trigger"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('trigger').item.json.Video_Download_URL }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1072,
+        176
+      ],
+      "id": "b08fcdde-7300-4099-a2c6-78b268de023e",
+      "name": "Download Final Video"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $node[\"HTTP Request\"].json.headers.location }} ",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "video/mp4"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "id": "7dd52d25-8e32-43fb-a34f-68cfbfeed7a4",
+      "name": "HTTP Request1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1504,
+        96
+      ],
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "XllxsO61tJubUySD",
+          "name": "YouTube account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/upload/youtube/v3/videos?part=snippet,status&uploadType=resumable",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Upload-Content-Type",
+              "value": "video/webm"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "RAW/JSON",
+        "body": "={\n  \"snippet\": {\n    \"title\": {{ JSON.stringify($json['Video Packaging'])}},\n    \"description\": \"{{ $json['Video Description'] }}\",\n    \"tags\": \"test tags\",\n    \"categoryId\": \"24\",\n    \"defaultLanguage\": \"en\",\n    \"defaultAudioLanguage\": \"en\"\n  },\n  \"status\": {\n    \"privacyStatus\": \"private\",\n\"publishAt\": \"{{ $now.setZone('Asia/Kolkata').set({ hour: 23, minute: 30, second: 0 }).toUTC().toISO() }}\",\n    \"license\": \"youtube\",\n    \"embeddable\": true,\n    \"publicStatsViewable\": true,\n    \"madeForKids\": false\n  }\n}\n",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "4d596d15-539f-4492-8c0e-5c5aa52434db",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        656,
+        -16
+      ],
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "XllxsO61tJubUySD",
+          "name": "YouTube account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "nocoDbApiToken",
+        "projectId": "=pvnruzye7rnwmqu",
+        "table": "=mzoriircxbwahk8",
+        "id": "={{ $json.Id }}"
+      },
+      "type": "n8n-nodes-base.nocoDb",
+      "typeVersion": 3,
+      "position": [
+        336,
+        -16
+      ],
+      "id": "0ca640ee-3582-4f3f-bda8-9492eb5ddda8",
+      "name": "Get the video details",
+      "credentials": {
+        "nocoDbApiToken": {
+          "id": "WmN6hkn9R0ppwpbH",
+          "name": "NocoDB Token account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "trigger": {
+      "main": [
+        [
+          {
+            "node": "Get the video details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Download Final Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Final Video": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the video details": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": {
+    "node:Daily at 6:00 AM IST": {
+      "recurrenceRules": []
+    }
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {
+    "trigger": [
+      {
+        "json": {
+          "Video_Download_URL": "http://46.224.157.163:9000/youtube-assets-storage-bucket/2151b9f9-cf00-453f-b5fc-0e1d2a986466_output_0.mp4",
+          "Thumbnail_Download_URL": "http://46.224.157.163:9000/youtube-assets-storage-bucket/2151b9f9-cf00-453f-b5fc-0e1d2a986466_output_0_thumbnail.jpg",
+          "Id": 28
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "versionId": "8b9b8b72-01d6-4a7c-9b1c-f43d0f37b34a",
+  "activeVersionId": "8b9b8b72-01d6-4a7c-9b1c-f43d0f37b34a",
+  "triggerCount": 0,
+  "shared": [
+    {
+      "updatedAt": "2026-01-16T07:35:18.443Z",
+      "createdAt": "2026-01-16T07:35:18.443Z",
+      "role": "workflow:owner",
+      "workflowId": "7QYhAD3JZomDZ1OU",
+      "projectId": "M3enN1bS40Alk4VU"
+    }
+  ],
+  "activeVersion": {
+    "updatedAt": "2026-01-19T04:03:49.703Z",
+    "createdAt": "2026-01-19T04:03:47.039Z",
+    "versionId": "8b9b8b72-01d6-4a7c-9b1c-f43d0f37b34a",
+    "workflowId": "7QYhAD3JZomDZ1OU",
+    "nodes": [
+      {
+        "parameters": {
+          "inputSource": "passthrough"
+        },
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.1,
+        "position": [
+          -16,
+          -16
+        ],
+        "id": "8c4406dd-0747-45a8-8b95-b668b84e8be2",
+        "name": "trigger"
+      },
+      {
+        "parameters": {
+          "url": "={{ $('trigger').item.json.Video_Download_URL }}",
+          "options": {
+            "response": {
+              "response": {
+                "responseFormat": "file"
+              }
+            }
+          }
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          1072,
+          176
+        ],
+        "id": "b08fcdde-7300-4099-a2c6-78b268de023e",
+        "name": "Download Final Video"
+      },
+      {
+        "parameters": {
+          "method": "PUT",
+          "url": "={{ $node[\"HTTP Request\"].json.headers.location }} ",
+          "authentication": "predefinedCredentialType",
+          "nodeCredentialType": "youTubeOAuth2Api",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Content-Type",
+                "value": "video/mp4"
+              }
+            ]
+          },
+          "sendBody": true,
+          "contentType": "binaryData",
+          "inputDataFieldName": "data",
+          "options": {}
+        },
+        "id": "7dd52d25-8e32-43fb-a34f-68cfbfeed7a4",
+        "name": "HTTP Request1",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.1,
+        "position": [
+          1504,
+          96
+        ],
+        "credentials": {
+          "youTubeOAuth2Api": {
+            "id": "XllxsO61tJubUySD",
+            "name": "YouTube account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "https://www.googleapis.com/upload/youtube/v3/videos?part=snippet,status&uploadType=resumable",
+          "authentication": "predefinedCredentialType",
+          "nodeCredentialType": "youTubeOAuth2Api",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "name": "X-Upload-Content-Type",
+                "value": "video/webm"
+              }
+            ]
+          },
+          "sendBody": true,
+          "contentType": "raw",
+          "rawContentType": "RAW/JSON",
+          "body": "={\n  \"snippet\": {\n    \"title\": {{ JSON.stringify($json['Video Packaging'])}},\n    \"description\": \"{{ $json['Video Description'] }}\",\n    \"tags\": \"test tags\",\n    \"categoryId\": \"24\",\n    \"defaultLanguage\": \"en\",\n    \"defaultAudioLanguage\": \"en\"\n  },\n  \"status\": {\n    \"privacyStatus\": \"private\",\n\"publishAt\": \"{{ $now.setZone('Asia/Kolkata').set({ hour: 23, minute: 30, second: 0 }).toUTC().toISO() }}\",\n    \"license\": \"youtube\",\n    \"embeddable\": true,\n    \"publicStatsViewable\": true,\n    \"madeForKids\": false\n  }\n}\n",
+          "options": {
+            "response": {
+              "response": {
+                "fullResponse": true
+              }
+            }
+          }
+        },
+        "id": "4d596d15-539f-4492-8c0e-5c5aa52434db",
+        "name": "HTTP Request",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.1,
+        "position": [
+          656,
+          -16
+        ],
+        "credentials": {
+          "youTubeOAuth2Api": {
+            "id": "XllxsO61tJubUySD",
+            "name": "YouTube account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "authentication": "nocoDbApiToken",
+          "projectId": "=pvnruzye7rnwmqu",
+          "table": "=mzoriircxbwahk8",
+          "id": "={{ $json.Id }}"
+        },
+        "type": "n8n-nodes-base.nocoDb",
+        "typeVersion": 3,
+        "position": [
+          336,
+          -16
+        ],
+        "id": "0ca640ee-3582-4f3f-bda8-9492eb5ddda8",
+        "name": "Get the video details",
+        "credentials": {
+          "nocoDbApiToken": {
+            "id": "WmN6hkn9R0ppwpbH",
+            "name": "NocoDB Token account"
+          }
+        }
+      }
+    ],
+    "connections": {
+      "trigger": {
+        "main": [
+          [
+            {
+              "node": "Get the video details",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "HTTP Request": {
+        "main": [
+          [
+            {
+              "node": "Download Final Video",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Download Final Video": {
+        "main": [
+          [
+            {
+              "node": "HTTP Request1",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Get the video details": {
+        "main": [
+          [
+            {
+              "node": "HTTP Request",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "HTTP Request1": {
+        "main": [
+          []
+        ]
+      }
+    },
+    "authors": "Nantagopal Chandrasekaran",
+    "name": "Version 8b9b8b72",
+    "description": "",
+    "autosaved": false
+  },
+  "tags": []
+}

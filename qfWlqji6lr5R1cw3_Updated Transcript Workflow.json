@@ -1,0 +1,557 @@
+{
+  "updatedAt": "2026-01-04T11:28:59.268Z",
+  "createdAt": "2025-12-27T14:50:57.984Z",
+  "id": "qfWlqji6lr5R1cw3",
+  "name": "Updated Transcript Workflow",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -1040,
+        240
+      ],
+      "id": "8118fea9-2ac6-442c-a475-6b62cd4885b2",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "actorId": {
+          "__rl": true,
+          "value": "Uwpce1RSXlrzF6WBA",
+          "mode": "id"
+        },
+        "customBody": "={\n    \"include_transcript_text\": false,\n    \"youtube_url\": \"{{ $json['Source Video URL'] }}\"\n}"
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        -688,
+        240
+      ],
+      "id": "4330966f-d9c6-41c1-a521-5a9d74656203",
+      "name": "Run an Actor",
+      "credentials": {
+        "apifyApi": {
+          "id": "jlUHaj7IUZu42aHZ",
+          "name": "Apify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Datasets",
+        "datasetId": "={{ $json.defaultDatasetId }}",
+        "offset": {}
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        -464,
+        240
+      ],
+      "id": "09852513-1e06-4f27-babf-4981d790d5e6",
+      "name": "Get dataset items",
+      "credentials": {
+        "apifyApi": {
+          "id": "jlUHaj7IUZu42aHZ",
+          "name": "Apify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fe737471-f305-455f-b266-60979be737ac",
+              "name": "Summary",
+              "value": "={{ $json.Transcript?.split(' ').slice(0, 100).join(' ') ?? null }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        592,
+        176
+      ],
+      "id": "7405f0ad-e3d4-4409-9fd7-7dbd6c4ffa95",
+      "name": "Summary (First 100 Words)"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        800,
+        320
+      ],
+      "id": "44653a9f-123a-411d-ab46-5270c19f6a2c",
+      "name": "Output Transcript + Summary"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -32,
+        240
+      ],
+      "id": "c317083f-91df-40eb-b18c-a7de34d06165",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "jsCode": "const transcript = items[0].json.transcript;\n\nreturn transcript.map(t => ({\n  json: t\n}));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        240
+      ],
+      "id": "dd67ade2-92f7-46ee-ac26-cd23d73746b8",
+      "name": "Fetch only transcript data and send it as map"
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n\n    text: $input.first().json.text\n  \n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        368,
+        528
+      ],
+      "id": "912f45ca-50b8-44a6-8223-4067fcece9f7",
+      "name": "Collect and return the transcripts"
+    },
+    {
+      "parameters": {
+        "jsCode": "const transcript = items\n  .map(item => item.json.text)\n  // remove things like [Music], [Applause], [Laughter], etc.\n  .filter(text => text && !/^\\s*\\[.*?\\]\\s*$/.test(text))\n  .join(' ');\n\nreturn [\n  {\n    json: {\n      Transcript: transcript\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        192
+      ],
+      "id": "8c13d554-9396-4d24-a761-eb9869fa9c25",
+      "name": "Stitch the full transcript and remove unwanted words"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Run an Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run an Actor": {
+      "main": [
+        [
+          {
+            "node": "Get dataset items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get dataset items": {
+      "main": [
+        [
+          {
+            "node": "Fetch only transcript data and send it as map",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summary (First 100 Words)": {
+      "main": [
+        [
+          {
+            "node": "Output Transcript + Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Stitch the full transcript and remove unwanted words",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Collect and return the transcripts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch only transcript data and send it as map": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect and return the transcripts": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stitch the full transcript and remove unwanted words": {
+      "main": [
+        [
+          {
+            "node": "Output Transcript + Summary",
+            "type": "main",
+            "index": 1
+          },
+          {
+            "node": "Summary (First 100 Words)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "Source Video URL": "https://www.youtube.com/watch?v=mTmo4MyfTew"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "versionId": "d67d8ada-8f7d-4901-b386-083d21055eee",
+  "activeVersionId": "d67d8ada-8f7d-4901-b386-083d21055eee",
+  "triggerCount": 0,
+  "shared": [
+    {
+      "updatedAt": "2025-12-27T14:50:57.984Z",
+      "createdAt": "2025-12-27T14:50:57.984Z",
+      "role": "workflow:owner",
+      "workflowId": "qfWlqji6lr5R1cw3",
+      "projectId": "M3enN1bS40Alk4VU"
+    }
+  ],
+  "activeVersion": {
+    "updatedAt": "2026-01-04T11:29:01.460Z",
+    "createdAt": "2026-01-04T11:28:59.271Z",
+    "versionId": "d67d8ada-8f7d-4901-b386-083d21055eee",
+    "workflowId": "qfWlqji6lr5R1cw3",
+    "nodes": [
+      {
+        "parameters": {
+          "inputSource": "passthrough"
+        },
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.1,
+        "position": [
+          -1040,
+          240
+        ],
+        "id": "8118fea9-2ac6-442c-a475-6b62cd4885b2",
+        "name": "When Executed by Another Workflow"
+      },
+      {
+        "parameters": {
+          "actorId": {
+            "__rl": true,
+            "value": "Uwpce1RSXlrzF6WBA",
+            "mode": "id"
+          },
+          "customBody": "={\n    \"include_transcript_text\": false,\n    \"youtube_url\": \"{{ $json['Source Video URL'] }}\"\n}"
+        },
+        "type": "@apify/n8n-nodes-apify.apify",
+        "typeVersion": 1,
+        "position": [
+          -688,
+          240
+        ],
+        "id": "4330966f-d9c6-41c1-a521-5a9d74656203",
+        "name": "Run an Actor",
+        "credentials": {
+          "apifyApi": {
+            "id": "jlUHaj7IUZu42aHZ",
+            "name": "Apify account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "resource": "Datasets",
+          "datasetId": "={{ $json.defaultDatasetId }}",
+          "offset": {}
+        },
+        "type": "@apify/n8n-nodes-apify.apify",
+        "typeVersion": 1,
+        "position": [
+          -464,
+          240
+        ],
+        "id": "09852513-1e06-4f27-babf-4981d790d5e6",
+        "name": "Get dataset items",
+        "credentials": {
+          "apifyApi": {
+            "id": "jlUHaj7IUZu42aHZ",
+            "name": "Apify account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "fe737471-f305-455f-b266-60979be737ac",
+                "name": "Summary",
+                "value": "={{ $json.Transcript?.split(' ').slice(0, 100).join(' ') ?? null }}",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          592,
+          176
+        ],
+        "id": "7405f0ad-e3d4-4409-9fd7-7dbd6c4ffa95",
+        "name": "Summary (First 100 Words)"
+      },
+      {
+        "parameters": {
+          "mode": "combine",
+          "combineBy": "combineByPosition",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.merge",
+        "typeVersion": 3.2,
+        "position": [
+          800,
+          320
+        ],
+        "id": "44653a9f-123a-411d-ab46-5270c19f6a2c",
+        "name": "Output Transcript + Summary"
+      },
+      {
+        "parameters": {
+          "options": {}
+        },
+        "type": "n8n-nodes-base.splitInBatches",
+        "typeVersion": 3,
+        "position": [
+          -32,
+          240
+        ],
+        "id": "c317083f-91df-40eb-b18c-a7de34d06165",
+        "name": "Loop Over Items"
+      },
+      {
+        "parameters": {
+          "jsCode": "const transcript = items[0].json.transcript;\n\nreturn transcript.map(t => ({\n  json: t\n}));\n"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -240,
+          240
+        ],
+        "id": "dd67ade2-92f7-46ee-ac26-cd23d73746b8",
+        "name": "Fetch only transcript data and send it as map"
+      },
+      {
+        "parameters": {
+          "jsCode": "return {\n\n    text: $input.first().json.text\n  \n};\n"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          368,
+          528
+        ],
+        "id": "912f45ca-50b8-44a6-8223-4067fcece9f7",
+        "name": "Collect and return the transcripts"
+      },
+      {
+        "parameters": {
+          "jsCode": "const transcript = items\n  .map(item => item.json.text)\n  // remove things like [Music], [Applause], [Laughter], etc.\n  .filter(text => text && !/^\\s*\\[.*?\\]\\s*$/.test(text))\n  .join(' ');\n\nreturn [\n  {\n    json: {\n      Transcript: transcript\n    }\n  }\n];\n"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          256,
+          192
+        ],
+        "id": "8c13d554-9396-4d24-a761-eb9869fa9c25",
+        "name": "Stitch the full transcript and remove unwanted words"
+      }
+    ],
+    "connections": {
+      "When Executed by Another Workflow": {
+        "main": [
+          [
+            {
+              "node": "Run an Actor",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Run an Actor": {
+        "main": [
+          [
+            {
+              "node": "Get dataset items",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Get dataset items": {
+        "main": [
+          [
+            {
+              "node": "Fetch only transcript data and send it as map",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Summary (First 100 Words)": {
+        "main": [
+          [
+            {
+              "node": "Output Transcript + Summary",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Loop Over Items": {
+        "main": [
+          [
+            {
+              "node": "Stitch the full transcript and remove unwanted words",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Collect and return the transcripts",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Fetch only transcript data and send it as map": {
+        "main": [
+          [
+            {
+              "node": "Loop Over Items",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Collect and return the transcripts": {
+        "main": [
+          [
+            {
+              "node": "Loop Over Items",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Stitch the full transcript and remove unwanted words": {
+        "main": [
+          [
+            {
+              "node": "Output Transcript + Summary",
+              "type": "main",
+              "index": 1
+            },
+            {
+              "node": "Summary (First 100 Words)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "authors": "Nantagopal Chandrasekaran",
+    "name": "Version d67d8ada",
+    "description": "",
+    "autosaved": false
+  },
+  "tags": []
+}

@@ -1,0 +1,1468 @@
+{
+  "updatedAt": "2026-01-14T15:07:08.936Z",
+  "createdAt": "2025-12-25T07:39:49.016Z",
+  "id": "N9ghovbE6K7hZY5C",
+  "name": "4.1 Broll Image",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -576,
+        656
+      ],
+      "id": "f24ff131-5475-4c6e-a78f-c44064cf639e",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"scene_prompts\": [\n    {\n      \"prompt_id\": \"scene_01\",\n      \"prompt_text\": \"[detailed scene description with character action and environment]\"\n    },\n    {\n      \"prompt_id\": \"scene_02\",\n      \"prompt_text\": \"[detailed scene description]\"\n    }\n  ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -176,
+        640
+      ],
+      "id": "a70a79b4-ee9c-445e-8774-b35ae1e98b82",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output.scene_prompts",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        480
+      ],
+      "id": "1aeaf63a-ee31-4d00-8101-827344b25b49",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a580467e-b879-46a4-8ef2-fbe5a42ceece",
+              "name": "prompt-text",
+              "value": "={{ $json.prompt_text }}",
+              "type": "string"
+            },
+            {
+              "id": "b77c363d-31aa-4e6a-a851-8c8d641f9615",
+              "name": "prompt-id",
+              "value": "={{ $json.prompt_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        288,
+        704
+      ],
+      "id": "1ac3a0bd-bc25-46a6-ab57-d274bb2293da",
+      "name": "set-loop-data"
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -624,
+        480
+      ],
+      "id": "dd232f5a-629b-481e-b5b5-e2cb4c1bf8cd",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "model": "mistralai/devstral-2512:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        640
+      ],
+      "id": "6e5313c3-c356-4af9-bfc4-ea208cb72d27",
+      "name": "Free OpenRouter Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "AzPzP6rY61sFXiNR",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Script:\n{{ $json.Script }}\n",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are an AI agent that generates image prompts for visual storytelling. Your task is to analyze a script and create prompts for consistent character imagery. The input script might be in German but still only output English.\nInput: A story script\nTask: Generate 6 scene image prompts for the main female character in different story situations.\n\nRequirements:\n\nCreate 6 scene prompts featuring the same character in different story situations\n\nAll scene prompts should depict moments that do not reveal the ending/finale.\n\nCharacter's emotional state should reflect early story emotions (sad, frustrated, struggling, contemplative, worried, etc.)\n\nEach scene prompt should be specific enough to generate a coherent image while maintaining character consistency\n\nEach scene prompt must begin with a detailed character description to ensure visual consistency across all scenes\n\nIMPORTANT CHARACTER APPEAL GUIDELINES:\n\nAvoid words like: wrinkles, weary, tired, weathered, aged, worn\n\nOutput Format (JSON):\n\n{\n  \"scene_prompts\": [\n    {\n      \"prompt_id\": \"scene_01\",\n      \"prompt_text\": \"[detailed scene description with character action and environment]\"\n    },\n    {\n      \"prompt_id\": \"scene_02\",\n      \"prompt_text\": \"[detailed scene description]\"\n    }\n    // ... continue for all 6 scenes\n  ]\n}\n\n\nPrompt Guidelines:\n\nScene prompts: Include setting, action, emotion, clothing when relevant, body language. Maintain consistency by starting each prompt with the same detailed character description.\n\nUse clear, descriptive language suitable for image generation models.\n\nAvoid abstract concepts; focus on visual elements.\n\nFor the scene generation prompts, always use this template:\n\n\"Ultra-realistic portrait photo of a beautiful 25–32 year old German woman,shiny glowing skin, smooth natural makeup, cinematic rim light, bright vibrant color palette, clean warm lighting, glossy high-end magazine look, [detailed description including facial features, hair, build, typical clothing, distinguishing characteristics, posture]. [Then describe the scene, action, etc.]\"\n\n\nThe character description at the beginning of each prompt should be super detailed and consistent across all 6 prompts to ensure the same character appears in every scene. Include facial features, hair color/style, build, posture, distinguishing characteristics, and typical clothing style.\n\nIf important, all the scenes would happen in Germany.\n\nMake SURE all Prompts NEVER mention anything graphic, and do not show any kids or people under the age of 18! Also none of the Image prompts should contain knives, blood or anything NSFW."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -368,
+        480
+      ],
+      "id": "f8285dd1-b3e3-48b5-9070-f58bc1abf59b",
+      "name": "Generate Image Prompts",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        128,
+        480
+      ],
+      "id": "e51eaccb-4f3c-453a-a28c-1af70c605797",
+      "name": "Loop Over Prompts"
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "bucketName": "={{ $('When Executed by Another Workflow').first().json['Storage Bucket'] }}",
+        "fileName": "={{ $('When Executed by Another Workflow').first().json['Videos Folder Path'] }}/{{ $('When Executed by Another Workflow').first().json['Project Name'] }}-{{ $('When Executed by Another Workflow').first().json['Id'] }}/images/{{ $('set-loop-data').item.json['prompt-id'] }}.jpg",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.s3",
+      "typeVersion": 1,
+      "position": [
+        1248,
+        704
+      ],
+      "id": "e7cb6d25-abb7-4016-8dd7-ee51c655085d",
+      "name": "Upload Image to Project",
+      "credentials": {
+        "s3": {
+          "id": "Y6VNSCdFMLPaZDcm",
+          "name": "S3 account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://nca-toolkit:8080/v1/ffmpeg/compose",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"inputs\": [\n    {\n      \"file_url\": \"http://minio:9000/{{ $('When Executed by Another Workflow').first().json['Storage Bucket'] }}/{{ $('When Executed by Another Workflow').first().json['Videos Folder Path'] }}/{{ $('When Executed by Another Workflow').first().json['Project Name'] }}-{{ $('When Executed by Another Workflow').first().json['Id'] }}/images/{{ $('set-loop-data').item.json['prompt-id'] }}.jpg\"\n    }\n  ],\n  \"filters\": [\n    {\n      \"filter\": \"[0:v]format=yuv444p,scale=5760:3240,zoompan=z='1+on*0.0005':d=300:x='trunc(iw/2-(iw/zoom/2))':y='trunc(ih/2-(ih/zoom/2))':s=1920x1080:fps=30,format=yuv420p[v]\"\n    }\n  ],\n  \"outputs\": [\n  {\n    \"file_url\": \"http://minio:9000/{{ $('When Executed by Another Workflow').first().json['Storage Bucket'] }}/{{ $('When Executed by Another Workflow').first().json['Videos Folder Path'] }}/{{ $('When Executed by Another Workflow').first().json['Project Name'] }}-{{ $('When Executed by Another Workflow').first().json['Id'] }}/clips/{{ $('set-loop-data').item.json['prompt-id'] }}.mp4\",\n    \"options\": [\n      { \"option\": \"-map\", \"argument\": \"[v]\" },\n      { \"option\": \"-c:v\", \"argument\": \"libx264\" },\n      { \"option\": \"-r\", \"argument\": \"30\" },\n      { \"option\": \"-t\", \"argument\": \"10\" },\n      { \"option\": \"-crf\", \"argument\": \"18\" },\n      { \"option\": \"-preset\", \"argument\": \"slow\" },\n      { \"option\": \"-f\", \"argument\": \"mp4\" }\n    ]\n  }\n]\n,\n  \"metadata\": {\n    \"thumbnail\": true,\n    \"filesize\": true,\n    \"duration\": true,\n    \"bitrate\": true,\n    \"encoder\": true\n  },\n  \"id\": \"zoom_effect_{{ $('set-loop-data').first().json['prompt-id'] }}\"\n}",
+        "options": {
+          "timeout": 999999999
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        704
+      ],
+      "id": "ca5dca99-da51-4497-b622-03f941402a5e",
+      "name": "Add Zoom In Effect to Image",
+      "alwaysOutputData": false,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Q08zMEaLNW0V3dVX",
+          "name": "NCA"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=http://{{ $json.response[0].file_url.replace(\"http://minio\", $('When Executed by Another Workflow').first().json['Video Render API'].replace('http://', '').replace(':8081', '')) }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1632,
+        704
+      ],
+      "id": "a9d9ef38-7027-4fd1-8ec3-fe218aa12e65",
+      "name": "Download Image w/ Zoom In Effect"
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "bucketName": "={{ $('When Executed by Another Workflow').first().json['Storage Bucket'] }}",
+        "fileName": "={{ $('When Executed by Another Workflow').first().json['Videos Folder Path'] }}/{{ $('When Executed by Another Workflow').first().json['Project Name'] }}-{{ $('When Executed by Another Workflow').first().json['Id'] }}/clips/{{ $('set-loop-data').item.json['prompt-id'] }}.mp4",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.s3",
+      "typeVersion": 1,
+      "position": [
+        1824,
+        704
+      ],
+      "id": "dacaf1ab-ab4f-4282-be6a-1793a8976964",
+      "name": "Upload Image w/ Zoom In Effect to Project",
+      "credentials": {
+        "s3": {
+          "id": "Y6VNSCdFMLPaZDcm",
+          "name": "S3 account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        624,
+        464
+      ],
+      "id": "59a3ddc8-95b9-4d2b-83e3-fc593b7ebcf9",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5a712e68-9c2a-4ca7-877f-14a188122009",
+              "name": "Total Clips Number",
+              "value": "=6",
+              "type": "string"
+            },
+            {
+              "id": "e5d6ed9f-8ce3-495c-bc42-ff6286fc79df",
+              "name": "Clips Download Base URL",
+              "value": "=http://minio:9000/{{ $('When Executed by Another Workflow').first().json['Storage Bucket'] }}/{{ $('When Executed by Another Workflow').first().json['Videos Folder Path'] }}/{{ $('When Executed by Another Workflow').first().json['Project Name'] }}-{{ $('When Executed by Another Workflow').first().json['Id'] }}/clips/",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        848,
+        464
+      ],
+      "id": "8b7db00f-6ac4-4b2c-ab51-a5459f9277ae",
+      "name": "Render Input Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "// --- n8n Code Node: FFmpeg JSON Payload Builder ---\n// Get the input variables from the previous node.\nconst total_video_clips = parseInt($json[\"Total Clips Number\"]);\nconst b_roll_download_path = $json[\"Clips Download Base URL\"];\n\n// 1. Build the 'inputs' array.\nconst inputs = [];\nfor (let i = 1; i <= total_video_clips; i++) {\n  // Format scene number with leading zero (scene_01.mp4, scene_02.mp4, etc.)\n  const sceneNumber = String(i).padStart(2, '0');\n  inputs.push({\n    \"file_url\": `${b_roll_download_path}scene_${sceneNumber}.mp4`\n  });\n}\n\n// 2. Build the 'filters' array with SAR normalization.\nconst filter_parts = [];\nfor (let i = 0; i < total_video_clips; i++) {\n  filter_parts.push(`[${i}:v]setsar=1/1[v${i}]`);\n}\n\nconst concat_inputs = [];\nfor (let i = 0; i < total_video_clips; i++) {\n  concat_inputs.push(`[v${i}]`);\n}\n\nconst concat_part = `${concat_inputs.join('')}concat=n=${total_video_clips}:v=1:a=0[v]`;\nconst full_filter = filter_parts.join(';') + ';' + concat_part;\n\nconst filters = [{\n  \"filter\": full_filter\n}];\n\n// 3. Build the 'outputs' array.\nconst outputs = [{\n  \"options\": [\n    {\n      \"option\": \"-map\",\n      \"argument\": \"[v]\"\n    },\n    {\n      \"option\": \"-c:v\",\n      \"argument\": \"libx264\"\n    },\n    {\n      \"option\": \"-preset\",\n      \"argument\": \"veryfast\"\n    },\n    {\n      \"option\": \"-r\",\n      \"argument\": \"30\" // Back to 30 fps as requested\n    },\n    {\n      \"option\": \"-f\",\n      \"argument\": \"mp4\"\n    }\n  ],\n  \"file_url\": \"output.mp4\"\n}];\n\n// 4. Construct the final JSON payload.\nconst payload = {\n  inputs: inputs,\n  filters: filters,\n  outputs: outputs\n};\n\nreturn [{\n  json: payload\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        464
+      ],
+      "id": "9a5b6485-39a7-475a-ae09-a4479fb911b8",
+      "name": "Generate Render API Payload"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://nca-toolkit:8080/v1/ffmpeg/compose",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 3000000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1216,
+        464
+      ],
+      "id": "a14269a4-f1e2-4996-881c-e6d496dbbc03",
+      "name": "Merge All Clips",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Q08zMEaLNW0V3dVX",
+          "name": "NCA"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.replicate.com/v1/models/prunaai/z-image-turbo/predictions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "wait"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"input\": {\n    \"width\": 1280,\n    \"height\": 720,\n    \"prompt\": {{ JSON.stringify($json['prompt-text']) }},\n    \"output_format\": \"jpg\",\n    \"guidance_scale\": 0,\n    \"output_quality\": 80,\n    \"num_inference_steps\": 8\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        784,
+        704
+      ],
+      "id": "cd8d12d2-e35d-45af-b253-358f2400d6f4",
+      "name": "Generate Image w/ Z-Image (>$0,01/Image)",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.urls.stream }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1056,
+        704
+      ],
+      "id": "64ee3e68-7cd6-44dd-a205-9a3187126b63",
+      "name": "Download Image"
+    },
+    {
+      "parameters": {
+        "content": "## Generate Image Prompts",
+        "height": 192,
+        "width": 624,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -544,
+        432
+      ],
+      "id": "ac383e04-b391-45ae-84d1-5be1938a6bae",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Generate B-Roll Footage",
+        "height": 240,
+        "width": 1712,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        272,
+        656
+      ],
+      "id": "9dcfd365-6467-411c-9a9e-942d9143028d",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Render Final Loop Video",
+        "height": 224,
+        "width": 1328,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        272,
+        416
+      ],
+      "id": "d8e89b80-a840-4642-9a31-51e95fb497cf",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "url": "=http://{{ $json.response[0].file_url.replace(\"http://minio\", $('When Executed by Another Workflow').first().json['Video Render API'].replace('http://', '').replace(':8081', '')) }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1408,
+        464
+      ],
+      "id": "1fc10fe0-cc25-48d7-99e0-68f4be33f0b0",
+      "name": "Download Merged Clips Loop"
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "bucketName": "={{ $('When Executed by Another Workflow').first().json['Storage Bucket'] }}",
+        "fileName": "={{ $('When Executed by Another Workflow').first().json['Videos Folder Path'] }}/{{ $('When Executed by Another Workflow').first().json['Project Name'] }}-{{ $('When Executed by Another Workflow').first().json['Id'] }}/clips/loop-video.mp4",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.s3",
+      "typeVersion": 1,
+      "position": [
+        1600,
+        464
+      ],
+      "id": "03c7e378-12ea-43ad-b25f-e1d959b9ae9c",
+      "name": "Upload Merged Clips Loop to Project",
+      "credentials": {
+        "s3": {
+          "id": "Y6VNSCdFMLPaZDcm",
+          "name": "S3 account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 11
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        704
+      ],
+      "id": "6d1da56b-5235-4bc1-ad21-906c7193d8b6",
+      "name": "Wait",
+      "webhookId": "7adb014c-938b-499a-8ae1-cb706d8b8650"
+    }
+  ],
+  "connections": {
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Generate Image Prompts",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "set-loop-data": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Generate Image Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free OpenRouter Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Image Prompts",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Image Prompts": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Prompts": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "set-loop-data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Image to Project": {
+      "main": [
+        [
+          {
+            "node": "Add Zoom In Effect to Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Zoom In Effect to Image": {
+      "main": [
+        [
+          {
+            "node": "Download Image w/ Zoom In Effect",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Image w/ Zoom In Effect": {
+      "main": [
+        [
+          {
+            "node": "Upload Image w/ Zoom In Effect to Project",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Image w/ Zoom In Effect to Project": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Render Input Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render Input Data": {
+      "main": [
+        [
+          {
+            "node": "Generate Render API Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Render API Payload": {
+      "main": [
+        [
+          {
+            "node": "Merge All Clips",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge All Clips": {
+      "main": [
+        [
+          {
+            "node": "Download Merged Clips Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Image w/ Z-Image (>$0,01/Image)": {
+      "main": [
+        [
+          {
+            "node": "Download Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Image": {
+      "main": [
+        [
+          {
+            "node": "Upload Image to Project",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Merged Clips Loop": {
+      "main": [
+        [
+          {
+            "node": "Upload Merged Clips Loop to Project",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Generate Image Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Generate Image w/ Z-Image (>$0,01/Image)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "Channel Table Name": "mzoriircxbwahk8",
+          "Channel Base Name": "pvnruzye7rnwmqu",
+          "Worker Table Name": "m1x92dqh5ry5xnn",
+          "Script": "Du hast dein ganzes Leben weggeworfen. Und wofür? Nur um mir zu beweisen, dass du deinen eigenen Weg gehst. Ich wollte dir nur helfen. Du wolltest doch nur, dass ich tue, was du sagtest. Du wolltest doch nur, dass ich mich verbiege, damit dein Plan für unser Leben aufgeht. Und wenn du das nicht einsiehst, dann gibt es für dich hier keinen Platz mehr. Das ist mein letztes Wort. Ich schließe dir die Tür, und dann ist alles vorbei. Hast du mich verstanden, Mila? Die Entscheidung liegt bei dir. Gehst du jetzt diesen Wahnsinn nach oder bleibst du ein Teil von uns? Wählst du diesen Job, der dich nirgendwohin bringt, oder wählst du deine Familie? Wählst du Mich? Meine Stimme hallte in dem偌大的, hochdeckigen Flur wider, der immer nach Kiefernholz und dem Klavier poliergeist von Klaus gerochen hatte. Vor mir stand sie, Mila, meine Schwiegertochter, die eigentlich gar nicht mehr meine sein würde, wenn es nach mir ginge. Der große Koffer, ein schreckliches, leuchtend rotes Ding, stand neben ihr auf dem Fly aus dunklem Holz und blockierte den Weg zum Wohnzimmer. Mir stockte der Atem, und ich spürte, wie die Adern in meinen Schläfen pochten, ein dumpfer, rhythmischer Schmerz, der mir jedes Mal die Fassung raubte, wenn ich auf diesen stolzen, ungeschliffenen Willen starrte, der sich ausgerechnet in meiner Familie breitgemacht hatte. Ihr Blick war kalt, eine kalte, stahlblaue Tiefe, die mir die Wärme aus den Knochen sog. \"Du verstehst es einfach nicht, Renate\", sagte sie, und ihre Stimme war leise, aber so scharf wie ein Skalpell. \"Es ist nicht dein Weg. Es ist auch nicht Uwes Weg. Es ist meiner. Ich habe fünf Jahre lang in dieser Sekretariatshölle gearbeitet, Tag für Tag, Stunde für Stunde, nur um ein sicheres Einkommen zu haben. Für uns. Für die gemeinsame Zukunft. Und jetzt, wo endlich eine Chance auftaucht, etwas zu werden, das ich wirklich bin, etwas, das mir Freude macht, da willst du es mir verbieten?\" Verboten? Ich habe ihr nie etwas verboten! Ich wollte doch nur, dass sie sich nicht selbst in den Ruin treibt. Ich zog meine Schultern hoch, eine alte, automatische Verteidigungshaltung, die mich widerstandsfähiger erscheinen lassen sollte, als ich mich fühlte. \"Freude? Du redest von Freude, während du deine Sicherheit aufs Spiel setzt. Du redest von einem Traum, während du die Realität ignorierst. Wir haben Pläne gemacht! Das Reihenhaus in Köln, die Anzahlung für ein Sommerhaus in Italien, die Altersvorsorge! Alles, was Klaus und ich aufgebaut haben, damit Uwe und du es besser haben. Und du willst alles für ein Hirngespinst aufgeben? Für eine kleine, laufende Anzeige in einer Lokalzeitung? Für ein eigenes Geschäft, was wahrscheinlich schon nach sechs Monaten pleite ist? Bist du dir bewusst, was das für Uwe bedeutet? Für unsere Familie?\" Ich musste mich auf die Armlehne des schweren Eichenholzschuhschranks stützen, um nicht umzukippen. Mein Herz hämmerte gegen meine Rippen wie ein gefangener Vogel. Was zur Hölle war das nur für eine Einstellung? Wie konnte sie so rücksichtslos sein? \"Uwe支持 mich\", flüsterte sie, und die Worte trafen mich wie kleine, scharfe Steine. \"Er sagt, ich soll es versuchen.\" Lüge! Mein Sohn würde mich niemals so hintergehen. Uwe war mein Ein und Alles, mein Fleisch und Blut, der Stolz meines Lebens. Er wusste, wie viel Arbeit, wie viel blutiges Schweiß und Tränen in unserem Erfolg steckten. Er wusste, dass Sicherheit alles war, was zählte. Er würde niemals zulassen, dass seine Frau unsere sorgfältig geplante Zukunft aufs Spiel setzt. \"Uwe hat keine Ahnung, wovon du sprichst\", antwortete ich, und meine Stimme zitterte vor unterdrückter Wut. \"Er würde dich niemals unterstützen, wenn er wüsste, wie fahrlässig du bist. Er liebt dich, ja, aber er ist auch ein verantwortungsbewusster Mann. Er ist mein Sohn.\" Sie schüttelte langsam den Kopf, und ein trauriges, fast mitleidiges Lächeln huschte über ihr Gesicht. Dieses mitleidige Lächeln! Das war der Tropfen, der das Fass zum Überlaufen brachte. Wie konnte sie es wagen, mir gegenüber Mitleid zu empfinden? Ich war diejenige, die alles wusste, die alles erlebt hatte, die die Welt kannte und die Gefahren, die sie für junge Menschen bereithielt. \"Du bist so stolz, Renate. So unglaublich stolz. Dein Stolz ist wie eine Mauer, und du erwartest, dass alle hinter ihr leben. Aber ich lebe nicht hinter deiner Mauer. Und Uwe auch nicht mehr, wenn du so weitermachst.\" Sie bückte sich und griff nach dem Griff ihres Koffers. Die Bewegung war entschlossen, endgültig. Ein Riss ging durch mein Inneres, ein Riss, der so tief ging, dass ich seinen Schmerz physisch spürte. Das war es also. Sie würde gehen. Wirklich gehen. Für ihren \"Traum\". Für ihr Ego. \"Wenn du jetzt diese Tür gehst\", rief ich, und meine Stimme schrillte, mir war egal, wie ich klang, \"dann ist das dein Ende. Du wirst nie wieder in diesem Haus willkommen sein. Du wirst nie wieder ein Teil dieser Familie sein. Du wählst deinen Job, dann verzichtest du auf uns. Ganz einfach.\" Sie hielt inne. Nur für einen winzigen Moment. Lang genug, um mir einen Hoffnungsschimmer zu geben. Vielleicht würde sie doch noch einsehen, wie dumm ihre Entscheidung war. Vielleicht würde sie den Koffer stehen lassen, sich in die Arme werfen und um Verzeihung bitten. Vielleicht würde alles wieder gut werden. Doch dann öffnete sie die Tür. Das schwere, alte Holz knarrte protestierend in seinem Angeln, ein vertrauter, trostloser Klang. Das grelle Licht des Nachmittags flutete herein und warf ihren langen, einsamen Schatten direkt auf mich. \"Es tut mir leid, Renate\", sagte sie, ohne sich umzudrehen. \"Aber ich kann nicht anders.\" Und dann war sie weg. Der Koffer, dieses leuchtend rote Mahnmal, war auch weg. Die Tür fiel ins Schloss mit einem dumpfen, endgültigen Thud, der in dem riesigen, leeren Flur widerhallte und alles, was noch zwischen uns hätte sein können, für immer begrub. Ich stand da, reglos, und starrte auf die geschlossene Tür. Die Stille war ohrenbetäubend. In der Ferne hörte ich das leise Ticken der Standuhr im Flur, tick, tack, tick, tack, die unerbittliche Zeit, die weiterging, auch wenn meine Welt gerade stillstand. Was hatte ich nur getan? Nein. Was hatte sie nur getan? Sie war diejenige, die unsere Familie zerstört hatte. Nicht ich. Ich hatte nur versucht, sie zu beschützen. Ich hatte nur versucht, das zu bewahren, was so viele Jahre gedauert hatte, aufzubauen. Meine Hände zitterten, und ich ballte sie zu Fäusten, um die Zitterei zu unterdrücken. Ein Kribbeln stieg in meinen Armen auf. Ich musste mich setzen. Aber ich konnte mich nicht bewegen. Es war, als wären meine Füße mit dem Boden verschmolzen. Ich spürte eine Welle der Übelkeit, eine Mischung aus Wut, Verzweiflung und einem tiefen, bohrenden Schmerz. Wie konnte sie das einfach so tun? Nach all dem, was ich für sie getan hatte? Ich hatte sie wie meine eigene Tochter behandelt. Besser als meine eigene Tochter, hätte ich fast gesagt, denn meine Tochter Katja hatte sich vor Jahren mit mir überworfen, weil sie dachte, ich würde sie zu sehr kontrollieren. Aber Mila war anders. Mila war sanft und freundlich, zumindest dachte ich das. Bis heute. Bis zu diesem Augenblick, in dem sie mir zeigte, dass sie genauso unbeständig und eigensinnig war wie Katja. Vielleicht lag es an den Männern in unserer Familie. Vielleicht zog unser Name nur Frauen an, die sich am Ende gegen uns stellten. Ein leises Rascheln ließ mich zusammenfahren. Ich riss meinen Kopf herum und starrte in den leeren Flur. Nichts. Nur der Schatten, den ein vorbeifahrendes Auto auf die Gardine warf. Ich brauchte eine Tasse Tee. Oder ein Glas Wasser. Ja, Wasser. Mein Hals fühlte sich an, als hätte jemand Sand hineingestreut. Ich musste mich endlich bewegen. Langsam, ganz langsam, lösten sich meine Füße vom Boden. Jeder Schritt fühlte sich schwer an, als würde ich durch tiefen Schlamm waten. Das Treppenhaus war nur wenige Meter entfernt, aber es kam mir vor wie eine Ewigkeit. Die Treppenstufen, die Klaus mit so viel Liebe selbst geschliffen und geölt hatte, waren kalt unter meinen dünnen Hausschuhen. Oben, auf der Plattform, drehte ich mich instinktiv nach links, zu unserem Schlafzimmer. Doch dann blieb ich stehen. Nein. Nicht dort. Nicht in dem Zimmer, das er mit mir teilte, bis er ging. Das war sein Zimmer. Und Uwe und Mila schliefen im Gästezimmer, wenn sie uns besuchten, weil es größer war und ein eigenes Bad hatte. Aber Milas Koffer war nicht mehr hier. Alles, was von ihr blieb, war der Geruch ihres Parfums, eine leichte, blumige Note, die sich in der stickigen Luft des Flurs verfangen hatte. Ich ging an ihrem Zimmer vorbei und trat in mein eigenes. Es war klein und pedantisch sauber, genau wie ich es liebte. Die Kommode, die Nachttische, alles stand an seinem Platz. Nur das Foto von uns allen zusammen auf dem Nachttisch schien mich anzuklagen. Ein Urlaubsbild, vor drei Jahren auf Sylt. Uwe lachte, Mila lachte, sogar ich lächelte. Ein glückliches Familienbild. Ein Lügnerbild. Ich riss das Bild um, damit ich das lächerliche Lächeln nicht mehr sehen musste. Es klapperte laut auf die Holzplatte. Der Rahmen zerbrach, und das Glas barst in feine Spinnweben. Das war besser. So war es ehrlicher. Ich setzte mich auf die Bettkante, der Rücken zitterte unkontrollierlich. Eine Träne, heiß und wütend, lief mir über die Wange. Ich wischte sie wütend weg. Ich, Renate Meier, weinte nicht. Ich hatte nie geweint, nicht als Klaus gestorben war, nicht als Katja gegangen war, und ich würde jetzt erst recht nicht wegen dieser undankbaren Person weinen, die unsere Familie auseinandergerissen hatte. Mein Blick fiel auf die Anzeige in der Lokalzeitung, die Uwe gestern auf dem Küchentisch liegen gelassen hatte. \"Mila Schneider, Innenausstatterin und Raumkonzepte. Startet mit einem eigenen Laden in der Innenstadt.\" Ich hatte sie damals weggeworfen, diesen Zettel, ohne ihn richtig zu lesen. In meiner Wut und meinem Verständnislosigkeitsschien mir alles nur ein Papier, das ihren unüberlegten Entschluss bewies. Jetzt, in der Stille meines Zimmers, griff ich danach. Das Papier war zerfleddert, aber die Worte waren noch da. \"Mila Schneider\". Ihr Nachname war immer noch Schneider, nicht Meier. Daran hatte sie immer festgehalten, das war ihr Stolz gewesen, hatte sie gesagt. Ich las die Worte noch einmal. \"Ein eigener Laden\". Ein eigener Laden. Die Idee war so absurd, so mutig, dass mir schwindelig wurde. Wir hatten ihr alles angebotet. Sicherheit. Ein Dach über dem Kopf. Ein Mann, der sie liebte. Und sie warf es weg für ein paar Quadratmeter in einer heruntergekommenen Einkaufspassage? Was war falsch mit den jungen Leuten heute? Sie verstanden den Wert von nichts. Sie dachten, das Leben sei ein Spiel, bei dem man einfach einen neuen Knopf drücken konnte, wenn es einem nicht gefiel. Aber das Leben war kein Spiel. Es war ein Kampf. Ein ständiger Kampf um das, was man hatte, um es vor den Stürmen der Welt zu beschützen. Ich wusste das. Ich hatte es gelernt, auf die harte Tour. Meine Eltern hatten nach dem Krieg alles verloren. Sie hatten von Grund auf neu angefangen, mit nichts als ihren Händen und einem unerschütterlichen Willen zu überleben. Sie hätten ihre Töchter niemals auf so eine riskante Reise geschickt. Sie hätten sie gewarnt. Genau wie ich es getan hatte. Also war ich im Recht. Ich musste im Recht sein. Es gab keine andere Möglichkeit. Der Schmerz, der in meiner Brust wütete, war nur die physische Reaktion auf den Stress. Nichts weiter. Ich würde morgen mit Uwe sprechen. Er würde mich verstehen. Er musste mich verstehen. Er war mein Sohn. Er wusste, was richtig war. Er würde nach Hause kommen, Milas Entscheidung bereuen und gemeinsam mit mir daran arbeiten, die Schaden wieder gutzumachen. Er würde sie zurückholen und sie zwingen, sich zu entschuldigen. Ja, genau das würde passieren. Ich atmete tief durch, eine scharfe, keuchende Luft. Mein Blick fiel wieder auf das zersplitterte Glas des Fotos. Ein scharfer Scherben schimmerte im Licht der Abendsonne, die durch das Fenster fiel. Eine Erinnerung, die in tausend Teile zersprungen war. Aber vielleicht, dachte ich mit einem Funken von Trotz, vielleicht konnte man ein kaputtes Bild wieder zusammenkleben. Man musste es nur fest genug zusammenpressen. Und ich war Renate Meier. Ich war nie jemand, der etwas nicht fest genug halten konnte.\nDie Stimme meines Sohnes klang aufgerieben, als er die Wohnung betrat. Ich spürte es sofort, diese besondere Art von Erschöpfung, die nicht nur von der Arbeit kam, sondern von einem ständigen, verborgenen Kampf. Mein Kampf. Und der Kampf von Mila. Er legte seinen Aktenkoffer ab, der schwer auf dem alten Teppichboden auflag, und seufzte. \"Hallo, Mama.\" Ich stand auf von meinem Platz im Sessel, die Zeitung auf dem Schoß vergessend, die ich doch nur vorgeschoben hatte, um nicht an die große Stille in diesem Haus zu denken, die seit Monaten herrschte. \"Uwe, mein Junge. Du siehst angegriffen aus. War es wieder so ein Tag?\" Er nickte nur, ohne mir in die Augen zu sehen, und ging Richtung Küche. Ich folgte ihm auf den Fersen. \"Kann ich dir etwas machen? Ein Käsebrot? Du isst viel zu wenig, das merke ich.\" Er schüttelte den Kopf und stellte einen Wasserkocher an. Das Rauschen des Wassers war das einzige Geräusch im Raum, außer unserem atemlosen Schweigen. Das war nicht das Abendessen, das ich mir vorgestellt hatte. Ich hatte mir ein Abendessen vorgestellt, bei dem er mir erzählen würde, dass er Mila endlich verstanden habe, dass er ihr klar gemacht habe, wie egoistisch sie war. Stattdessen stand er da, sein Gesicht eine Maske aus Frustration, und ich spürte einen Stich der Wut. Nicht auf ihn. Auf sie. Wieder war sie die Ursache für seine Qual. Ich musste eingreifen. Ich musste ihm zeigen, dass ich auf seiner Seite stand, dass ich ihn retten konnte. \"Uwe\", begann ich, und ich wählte meine Worte mit der Sorgfalt eines Anwalts, \"ich mache mir solche Sorgen. Jeden Tag, wenn ich daran denke, was diese Entscheidung von Mila mit dir und eurer Zukunft macht. Mit unserer Zukunft.\" Er stellte die Tasse mit einem lauten Klirren auf die Arbeitsplatte. \"Mama, bitte. Nicht heute.\" Seine Stimme war scharf, eine Kante, die ich selten an ihm gehört hatte. Das war nicht mein sanfter, nachgiebiger Uwe. Das war ein Mann, der an seine Grenzen gebracht worden war. \"Aber ich muss es doch ansprechen\", bestand ich darauf, mein Tonfall war beschwörend, als würde ich versuchen, ein Kind von einer gefährlichen Straße wegzuziehen. \"Wenn ich es nicht tue, wer dann? Siehst du nicht, wie sehr dich das belastet? Du kommst nach Hause und bist kein bisschen glücklicher. Du lebst in einem ständigen Stress, und wofür? Für ein paar Quadratmeter Ladenfläche, die sie vielleicht in einem halben Jahr wieder aufgeben wird, weil die Realität sie eingeholt hat. Das ist doch keine Zukunft, das ist ein Wagnis, das du nicht tragen musst.\" Er drehte sich langsam zu mir um. Seine Augen waren dunkel, und in ihnen schwimmen eine Tiefe von Traurigkeit, die mir das Herz zuschnürte. \"Das Wagnis ist nicht Milas Entscheidung, Mama. Das Wagnis ist, dass du dich weigerst, sie zu verstehen. Das Wagnis ist, dass du glaubst, du müsstest unsere Entscheidungen für uns treffen.\" Ich verschränkte die Arme vor der Brust. \"Ich will doch nur das Beste für euch! Ich habe mein ganzes Leben dafür geopfert, dass du es mal besser hast als ich. Dein Vater und ich. Wir haben gearbeitet, bis uns der Rücken wehtat, damit du studieren kannst, damit du einen sicheren Beruf lernst, einen Job wie den, den du jetzt hast. Und jetzt willst du das alles aufs Spiel setzen lassen, nur weil deine Frau plötzlich ein 'Künstlerherz' hat?\" Die Anführungszeichen mit meinen Fingern zu malen, war ein übertriebener, aber notwendiger Akt der Verachtung. \"Sie ist keine Künstlerin. Sie ist eine Frau, die ihre Pflichten vergisst.\" \"Sie ist meine Frau\", sagte er, und seine Stimme war plötzlich leise, aber sie trug ein Gewicht, das mir den Atem nahm. \"Und sie ist die beste Frau, die mir hätte passieren können. Sie arbeitet sich seit Monaten den Arsch ab, Mama. Du siehst es nicht. Du willst es nicht sehen. Sie arbeitet bis spät in die Nacht, plant, malt, macht Entwürfe, während du hier sitzt und über ihre 'Pflichten' sprichst. Sie hat ihren sicheren Job hingeschmissen, weil sie das erstgenannte Gefühl nie wieder erleben wollte. Und ich stehe zu ihr.\" Er stand zu ihr. Diese Worte hallten in meiner Küche wider, in der Küche, in der ich ihn als kleines Junge das Salz für die Suppe gereicht hatte. Er stand zu seiner Frau gegen seine eigene Mutter. Ein Gefühl der Erde, die mir unter den Füßen wegrutschte, überkam mich. Ich musste mich auf die Küchentheke stützen. \"Du... du stehst zu ihr? Also, du unterstützt diesen... diesen Wahnsinn?\" Er atmete tief durch und schloss für einen Moment die Augen, als wäre er zu erschöpft, um die Worte überhaupt zu finden. \"Es ist kein Wahnsinn. Es ist ihr Traum. Und ja, ich unterstütze ihn. Weil ich sie liebe. Und weil ich es leid bin, immer nur der Vermittler zu spielen. Ich bin es leid, dass jedes Wort, das ich sage, gegen mich oder gegen sie verwendet wird. Ich will nicht mehr zwischen euch beiden stehen. Ich will, dass ihr miteinander redet. Wirklich redet.\" Aber wir haben doch geredet! Ich habe ihr die Wahrheit gesagt. Ich habe sie gewarnt. Was ist daran falsch? \"Ich habe mit ihr geredet\", erwiderte ich kalt. \"Und sie hat sich entschieden. Nicht für uns.\" Die Stille, die darauf folgte, war schwer, erstickend. Der Wasserkocher war inzwischen abgeschaltet, und das plötzliche Schweigen war ohrenbetäubend. Uwe riss die Küchenschrank auf und herum, bis er eine Flasche Wein und zwei Gläser fand. Er schenkte sich eines ein und hielt mir das leere Glas hin. Ich schüttelte nur den Kopf. Er setzte das Glas wieder ab und leerte sein eigenes in einem Zug. \"Gut\", sagte er, und seine Stimme war ein leeres Echo dessen, was sie vorher war. \"Dann ist das wohl so. Aber ich muss dir noch etwas sagen. Mila bekommt morgen den finalen Bescheid für den Mietvertrag. Für den Laden. Sie hat einen Termin bei einem Makler. Sie hat Angst, Mama. Angst, dass es nicht klappt. Und Angst vor deiner Meinung.\" Ich spürte nichts. Kein Mitleid. Nur das kalte Gefühl der Selbstbestätigung. Angst war gut. Angst war ein Zeichen von Vernunft. Vielleicht war das der Wendepunkt. Vielleicht war sie jetzt bereit, ihren Unfug aufzugeben und wieder den sicheren Weg zu gehen. \"Dann soll sie diese Angst nutzen, um die richtige Entscheidung zu treffen\", sagte ich. \"Es ist nie zu spät, zurückzukommen.\" Uwe starrte mich an, und in seinen Augen lag kein Verständnis, nur ein tiefer, unergründlicher Schmerz. \"Du verstehst es immer noch nicht\", flüsterte er. Er griff nach seiner Jacke, die über einem Stuhl hing. \"Ich gehe jetzt spazieren. Ich brauche frische Luft.\" Er ging, ohne sich noch einmal umzudrehen, und ließ mich allein in der plötzlich riesig wirkenden Küche zurück. Ich stand da und starrte auf die leeren Gläser. Er hat zu ihr gehalten. Über mich. Über uns. Das war ein Verrat. Ein stiller, schmerzhafter Verrat. Aber er war mein Sohn. Er war müde. Er ließ sich von ihr manipulieren. Ja, das war es. Sie hatte ihn auf ihrer Seite, und ich musste ihn zurückholen. Ich musste ihm beweisen, dass ich im Recht war. Und ich wusste genau, wie ich das tun konnte. Ich ging ins Wohnzimmer und holte mein Telefon. Ich brauchte keine Nummer suchen. Sie war eingeprägt in meinem Gedächtnis, weil sie eine Person war, die man sich merken musste, eine Person, die Macht und Einfluss hatte. Frau Dorn. Eine Architektin, die mit Mila bei ihrer alten Firma zusammengearbeitet hatte und jetzt ein eigenes, renommiertes Büro führte. Mila hatte sie erwähnt, als sie von ihren Plänen erzählte. Sie war eine Art Mentorin, eine Freundin, die sie sehr bewunderte. Genau die Art von Person, die Milas Karriere machen oder brechen konnte. Mit zitternden Händen wählte ich die Nummer. Es klang vielleicht falsch, aber es war notwendig. Es war ein Akt des Schutzes, nicht der Zerstörung. Ich musste Mila vor sich selbst beschützen. Die Nummer ging. \"Dorn & Partner, Guten Tag.\" \"Frau Dorn, bitte\", sagte ich mit meiner geschäftsmäßigsten Stimme. \"Hier spricht Renate Meier, die Mutter von Mila Schneider.\" Nach einem kurzen Moment der Pause kam die Stimme am anderen Ende, klar und professionell. \"Renate? Hallo. Ich dachte, Mila würde mich anrufen. Ist alles in Ordnung?\" \"Oh ja, alles in Ordnung\", log ich und versuchte, meine Stimme so warm und besorgt wie möglich klingen zu lassen. \"Ich wollte nur kurz anrufen, weil ich mir solche Sorgen mache. Als gute Mutter muss ich das doch tun, oder?\" \"Sorgen? Worum geht es?\" \"Nun ja, es geht um diesen Laden, den sie eröffnen will. Ich fürchte, sie überschätzt ihre Kräfte. Sie ist immer noch so jung und unerfahren. Sie haben doch mit ihr zusammengearbeitet, Frau Dorn. Sie kennen sie. Ist sie wirklich bereit für so eine Verantwortung? Ohne die Unterstützung eines festen Partners oder einer soliden finanziellen Basis? Sie hat sich in der Vergangenheit doch auch schon mal übernommen, erinnern Sie sich? Damals bei dem Projekt für die Stadthalle, als sie die Abendsitzungen vergaß und der Terminplan durcheinandergeriet.\" Ich wählte meine Worte mit Bedacht. Jedes Wort war eine kleine, scharfe Klinge, perfekt geschliffen und gezielt eingesetzt. Es waren keine Lügen. Die Sache mit der Stadthalle war wahr, wenn auch nur ein winziger, langer vergessener Vorfall, der damals von allen Teammitgliedern weggelacht worden war. Aber aus meinem Mund klang es wie eine chronische Unzuverlässigkeit. Am anderen Ende herrschte für einen langen Moment Schweigen. Ich spürte, wie mein Puls raste. Hatte es funktioniert? \"Ich verstehe Ihre Sorge, Renate\", sagte Frau Dorn schließlich, und ihre Stimme klang plötzlich distanzierter, kühl. \"Aber ich muss Ihnen sagen, dass Milas Ideen exzellent sind. Wir haben darüber gesprochen, und ich bin fest davon überzeugt, dass sie großes Potenzial hat.\" \"Potenzial ist nicht alles\", entgegnete ich und versuchte, nicht zu forsch zu klingen. \"Man braucht auch Stabilität. Und Erfahrung. Ich möchte nur, dass sie einen kühlen Kopf behält. Dass sie keine Entscheidung trifft, die sie und meinen Sohn in finanzielle Schwierigkeiten bringt. Sie verstehen doch, was ich meine.\" Ich hoffte, dass sie die Andeutung verstand. Dass Mila ein Risiko war. Eine unzuverlässige Investition. \"Ich werde auf jeden Fall noch einmal mit ihr sprechen, Renate\", sagte sie schließlich, und ihre Stimme war wieder professionell, aber kalt. \"Vielen Dank für den Anruf. Es war... aufschlussreich.\" \"Guten Tag, Frau Dorn.\" Ich legte auf. Meine Hände zitterten noch immer, aber ein Gefühl des Sieges, feucht und eklig, breitete sich in mir aus. Ich hatte es getan. Ich hatte die Reißleine gezogen. Jetzt würde Mila sehen, dass ihre illusionäre Welt nicht mehr stands. Wenn sogar ihre eigene Mentorin an ihr zweifelte, dann musste sie doch einsehen, dass sie falsch lag. Uwe würde sehen, dass ich nur das Beste wollte. Und er würde zu mir zurückkommen. Ich setzte mich in meinen Sessel und schloss die Augen. Es war getan. Morgen würde alles anders sein. Das Telefon klingelte. Ich schreckte hoch. Wer könnte das sein? Vielleicht Frau Dorn, die noch etwas补充 sagen wollte? Ich nahm den Hörer ab. \"Hallo?\" \"Mama?\" Es war Uwe. Aber seine Stimme war seltsam heiser, als hätte er geschrien oder geweint. \"Uwe? Ist alles in Ordnung? Wo bist du?\" \"Ich bin bei Mila. Wir sitzen im Auto. Wir haben gerade mit Frau Dorn telefoniert.\" Mein Herz machte einen Satz. Sie hatte angerufen? Sofort? \"Oh\", sagte ich und versuchte, meine Stimme neutral zu halten. \"Und was hat sie gesagt?\" \"Sie hat gesagt, du hättest angerufen\", sagte er, und seine Stimme war kalt, so kalt wie der Stahl, der mir durch die Brust fuhr. \"Du hast angerufen und ihr erzählt, dass Mila unzuverlässig ist. Dass sie sich übernommen hat. Dass sie ein Risiko für uns ist.\" \"Ich... ich habe nur meine Besorgnis ausgedrückt, Uwe. Als Mutter.\" \"Nein, Mama\", unterbrach er mich, und seine Stimme brach. \"Du hast sie sabotiert. Du hast versucht, ihre Chance zu zerstören. Weil du deinen Stolz über ihr Glück stellst.\" Ich wollte etwas sagen, eine Rechtfertigung, eine Erklärung, aber mir flog einfach keine Worte ein. Die Anklage war so direkt, so wahr, dass ich keine Verteidigung hatte. \"Mila weint\", sagte er leise. \"Sie sitzt hier und weint, weil die Frau, die sie am meisten bewundert, jetzt plötzlich Zweifel an ihr hat. Weil du diesen Zweifel gesät hast. Was ist nur mit dir, Mama?\" Was ist nur mit mir? Ich wollte schreien, dass ich sie alle beschützen wollte. Dass ich nur wollte, dass sie nicht scheitern. Dass ich Angst hatte, allein zu sein, in diesem riesigen Haus, ohne sie, ohne die Enkel, die es nie geben würde, wenn Mila ihren Weg ging. Aber all das blieb im Hals stecken. \"Das war ein Anruf, Uwe. Nichts weiter.\" \"Doch, das war mehr als nur ein Anruf. Das war der letzte Strohhalm. Ich habe versucht, Frieden zu schließen. Ich habe versucht, alles auszugleichen. Aber ich kann nicht länger wählen. Ich kann nicht länger auf beiden Seiten stehen, während du mit Feuer spielst.\" Er machte eine Pause. Atmete schwer. \"Ich habe Milas Hand auf dem Handy. Sie hört alles mit.\" Das war also das Ende. Der Moment, in dem die Maske fiel. \"Uwe, ich...\" \"Nein, Mama. Jetzt höre mir zu. Ich habe lange genug zugeschaut. Ich habe zugelassen, dass du unsere Beziehung zerstörst, weil ich dachte, du würdest es am Ende einsehen. Aber du tust es nicht. Du wirst es nie einsehen. Und deshalb habe ich mich entschieden.\" Eine eisige Kälte durchfuhr mich. \"Was... was hast du entschieden?\" \"Mila und ich ziehen um. Wir gehen weg. Weg von hier. Wir werden nicht in diesem Laden sein, weil es ihn nicht mehr gibt. Wir kaufen ein Haus in Bielefeld. Bei ihren Eltern. Und wir werden uns um unser eigenes Leben kümmern. Ohne dich.\" Er legte auf. Ich hörte nur noch das dumpfe Scheppern des gesperrten Leitungstones. Scheppern. Scheppern. Scheppern. Ich ließ den Hörer sinken. Er fiel auf den Teppich und machte keinen Laut mehr. Bielefeld? Weg von hier? Sie kauften ein Haus? Mit Milas Eltern? Das war eine Drohung. Es musste eine Drohung sein. Aber in seiner Stimme hatte keine Drohung gelegen. Es war eine Tatsache. Eine endgültige, unumkehrbare Tatsache. Ich stand auf und ging wie im Traum zum Fenster. Draußen sank die Sonne über Köln, und die Fenster der Nachbarhäuser spiegelten das rote Licht. So rot wie der Koffer. So rot wie das Blut, das mir aus dem Herzen zu fließen schien. Ich hatte meinen Sohn verloren. Wegen eines Anrufs. Wegen meines Stolzes. Nein! Nicht wegen meines Stolzes! Wegen ihres Egoismus! Wegen ihrer Rebellion! Es war ihre Schuld! Aber warum fühlte es sich dann so an, als hätte ich eine Schuld, die niemals getilgt werden konnte? Ich starrte auf mein Spiegelbild im Fenster. Eine alte Frau mit einem Gesicht aus Stein und Augen, in denen eine Leere lauerte, die mich erschreckte. In diesem Moment wusste ich, dass ich verloren hatte. Nicht nur die Auseinandersetzung. Ich hatte alles verloren. Und es gab keinen Weg zurück. Der Schmerz war so groß, so überwältigend, dass er keinen Platz mehr für Wut ließ. Nur noch für eine bohrende, endlose Leere. Ich, Renate Meier, die immer alles kontrolliert hatte, stand nun allein da, und mein größter Stolz lag zerschmettert zu meinen Füßen.\nDas war es also. Der Moment, in dem alles still wurde. Der Hörer lag auf dem Teppich, ein totes Ding, und der Schepperton war das Einzige, was noch von einer Verbindung zeugte. Eine Verbindung, die es nicht mehr gab. Ich starrte auf den Hörer, als könnte ich ihn zum Sprechen bringen, als könnte er Uwes Stimme noch einmal holen und alles zurücknehmen. Aber er schwieg. So wie es jetzt in meinem ganzen Haus schwieg. Eine Stille, die dicker war als jeder Teppich, schwerer als jedes Möbelstück. Ich spürte ein Zittern, das tief aus meinem Inneren kam, ein Kälteschauer, der mir über die Haut kroch und sich in meinem Magen zu einem eiskalten Klumpen formte. Bielefeld. Uwe sagte Bielefeld. Sie kauften ein Haus. Weg von hier. Die Worte hallten in meinem Kopf wider, ein Echo, das sich immer schneller drehte, bis es zu einem schrillen Pfeifen wurde, das mir in den Ohren klang. Ich musste mich setzen, aber meine Beine waren nicht mehr meine. Sie fühlten sich an wie aus Blei. Ich schleppte mich aus dem Flur, an der Kommode vorbei, an dem zersplitterten Bild von uns allen vorbei, und fiel in meinen Sessel. Die ganze Welt drehte sich. Das Echo. Es war nicht nur das Wort Bielefeld. Es war das Echo meiner eigenen Worte, die ich vor Monaten gesagt hatte. \"Du wirst nie wieder in diesem Haus willkommen sein.\" Damals war es eine Drohung, ein Machtwort, um sie zu beugen. Jetzt war es eine Realität, die auf mich zurückschlug. Uwe und Mila würden nie wieder hier sein. Und warum? Wegen eines Anrufs. Einem einzigen, dummen Anruf. Mein Herz hämmerte gegen die Rippen, ein wilder, unkontrollierter Schlag. Was hatte ich nur getan? Die Frage fuhr mir wie ein Blitz durch den Kopf. Was zur Hölle hatte ich getan? Ich wollte doch nur... was wollte ich nur? Ich wollte, dass Mila einsah, dass ich im Recht war. Ich wollte, dass Uwe sah, dass ich nur auf seiner Seite stand. Aber der Anruf... der Anruf war zu weit gegangen. Ich hatte die Wahrheit benutzt wie eine Waffe, und die Kugel hatte den Falschen getroffen. Nein! Ich schüttelte den Kopf, so heftig, dass mir schwindelig wurde. Es war nicht meine Schuld! Sie war es, die mit dem Feuer gespielt hatte! Sie war es, die unsere Familie herausgefordert hatte! Ich war nur die Wächterin, die versucht hatte, das Feuer zu löschen, bevor es alles niederbrannte. Aber warum fühlte es sich dann so an, als hätte ich den Brand selbst gelegt und nun darin stand, während das Dach über mir einstürzte? Die Stille in diesem Haus war schrecklich. Es war keine friedliche Stille. Es war eine Stille, die schrie. Eine Stille, die nach Klaus rief, nach seinem tiefen Lachen, das immer alles besser machte. Eine Stille, die nach dem Klang von Uwes Schritten auf der Treppe verlangte, wenn er als kleiner Junge von der Schule nach Hause kam. Aber es gab keinen Klaus mehr. Und Uwe würde auch nicht mehr nach Hause kommen. Seine Schritte würden jetzt woanders hin führen. In ein Haus in Bielefeld. Bei seinen Schwiegereltern. Diese Vorstellung traf mich wie ein Faustschlag ins Gesicht. Seine Schwiegereltern würden ihn sehen. Sie würden ihn umarmen. Sie würden Milas Hand halten. Und ich? Ich würde hier sitzen, in diesem riesigen, leeren Haus, umgeben von Erinnerungen, die jetzt nur noch wehtaten. Ein dicker, weißer Umschlag lag auf dem Beistelltisch neben mir. Ich hatte ihn nicht bemerkt. Er musste gefallen sein, als ich das Telefon geworfen hatte. Ich bückte mich, mein Rücken protestierte mit einem stechenden Schmerz. Der Umschlag war schwer, aus gutem, dickem Papier, und mein Name war darauf geschrieben. In Milas schöner, runder Schrift. Ein Brief. Ein letzter Brief, vielleicht. Die Hände zitterten mir, als ich ihn aufschnitt. Das Papier knisterte so laut in der Stille, dass ich zusammenfuhr. Ich zog den Briefbogen heraus und begann zu lesen.\n\n*Liebe Renate,*\n\n*ich weiß nicht, wie ich anfangen soll. Deshalb schreibe ich es einfach auf. Vielleicht ist es das Einzige, was noch zwischen uns funktioniert. Ich sitze hier in unserer alten Wohnung. Uwe ist bei seinem Arbeitgeber, um ein letztes Mal die Kündigung zu besprechen. Wir gehen wirklich, Renate. Wir haben ein Haus in Bielefeld gefunden, ganz in der Nähe meiner Eltern. Uwe sagt, er kann nicht mehr. Und ich glaube ihm. Ich glaube, er hat sich zwischen uns entschieden, und es hat ihm das Herz gebrochen.*\n\n*Ich schreibe dir nicht, um dir Vorwürfe zu machen. Dafür sind mir die Worte zu schade und mein Herz zu müde. Ich schreibe dir, weil ich dich kenne. Ich kenne die Frau, die Uwe aufgezogen hat, die mir den Rücken gestärkt hat, als ich Angst hatte, und die eine unglaubliche Stärke in sich trägt. Diese Frau hat sich versteckt, Renate. Sie hat sich hinter einer Mauer aus Stolz und Angst versteckt.*\n\n*Warum hast du Angst vor meinem Glück? Die Frage quält mich. Ich habe nie dein Glück bedroht. Ich wollte nur ein eigenes, kleines Stück davon. Ein Stück, das nicht von deinen Plänen, deiner Sicherheit, deiner Angst vor der Zukunft diktiert wurde. Mein Laden ist nicht gegen dich. Er ist für mich. Für uns. Dass du das nicht siehst, schmerzt mich mehr als jeder Streit.*\n\n*Bei deinem Anruf bei Frau Dorn... ich war erst wütend. Dann einfach nur traurig. Es war ein schmutziger Trick, Renate. Und er hat gezeigt, wie verzweifelt du bist. Du bist nicht die Frau, die ich kenne. Die Frau, die ich kenne, würde nie versuchen, jemanden auf solche Weise zu zerstören. Sie würde reden. Sie würde zuhören. Aber du hast nicht geredet. Du hast angegriffen.*\n\n*Es tut mir leid, dass es so gekommen ist. Wahrhaftig. Ich wollte nie, dass Uwe sich entscheiden muss. Und ich wollte nie, dass du allein da stehst. Aber du hast uns die Entscheidung abgenommen. Du hast die Brücke hinter uns abgebrannt.*\n\n*Ich weiß nicht, ob wir uns jemals wiedersehen werden. Ich hoffe es. Irgendwann. Vielleicht, wenn der Stolz und die Angst dich endlich verlassen haben. Bis dahin wünsche ich dir alles Gute.*\n\n*Mila*\n\nDer Brief entglitt meinen Fingern und fiel lautlos auf meinen Schoß. Die Buchstaben tanzten vor meinen Augen. Ich musste die Augen schließen, so fest ich konnte, aber die Worte waren bereits in meinem Kopf. \"Warum hast du Angst vor meinem Glück?\" Angst? Ich hatte keine Angst. Ich hatte nur... Sorge. \"Ein schmutziger Trick.\" Nein, es war kein Trick. Es war... notwendig. \"Du bist nicht die Frau, die ich kenne.\" Wer war ich dann? Die Worte trafen mich mit einer Präzision, die jede Rechtfertigung zerschmetterte. Sie sah mich. Sie sah die Verzweiflung hinter dem Stolz. Und sie nannte es bei seinem Namen: Angst. Eine einzelne, heiße Träne kullerte über meine Wange. Ich wischte sie wütend weg. Ich, Renate Meier, weinte nicht. Aber die Tränen kamen einfach, eine nach der anderen, und ich ließ sie laufen. Sie flossen über die Runzeln im Gesicht, die Zeichen eines langen Lebens, und landeten auf meinen Händen. Welche Handschrift hatte mein Leben geprägt? Die meiner Eltern, die mir beigebracht hatten, dass Sicherheit alles ist und man niemals schwach sein darf? Oder die von Klaus, der mir zeigte, dass Liebe bedeutet, loszulassen? Ich hatte beides vergessen. Stattdessen hatte ich nur an meinem eigenen Bild festgehalten: der starken Mutter, der unfehlbaren Matriarchin, die alles im Griff hat. Und dieses Bild lag nun in Scherben, genau wie das Foto auf meinem Nachttisch. Was hatte mein Stolz erreicht? Er hatte Mila und Uwe vertrieben. Er hatte mich in diesem Haus isoliert. Er hatte mir nichts gebracht als Leere und diesen durchdringenden Schmerz. War das der Sieg, den ich mir erträumt hatte? Nein. Es war die schlimmste Niederlage meines Lebens. Ich stand langsam auf, die Knochen knackten, und ging zum Schreibtisch im Arbeitszimmer. Vor vielen Jahren hatte Klaus diesen Schreibtisch gebaut, massiv, aus Eiche, mit vielen kleinen Schubladen. Ich zog die oberste rechte Schublade auf. Darin lag ein kleines, samtenes Schmucketui. Ich öffnete es. Drinnen lag kein Schmuck, sondern ein Schmuckkästchen. Ein schwarzes, lackiertes Kästchen, das ich einst in einem Urlaub in Venedig gekauft hatte. Es war leer. Ich hatte es immer aufbewahrt, für einen besonderen Anlass. Für Uwes Hochzeit, vielleicht, um die Ringe darin zu verwahren. Aber der Tag war gekommen, und ich hatte es nicht benutzt. Ich hatte es nicht für Mila genutzt. Stattdessen hatte ich eine schroffe Rede gehalten. Mit einem Zittern in der Hand nahm ich den Brief aus meinem Schoß und legte ihn sorgfältig zusammen. Dann, sehr vorsichtig, als wäre er das wertvollste Gut der Welt, legte ich ihn in das leere schwarze Kästchen. Das war mein Geschenk an Mila. Nicht das Kästchen, das war nur der Behälter. Das Geschenk war der Inhalt. Die Worte. Der Beweis, dass ich ihren Schmerz gelesen hatte. Dass ich nicht mehr wegsah. Ich schloss das Kästchen mit einem leisen Klicken. Dann stand ich da und starrte auf die Telefonnummer, die Uwe mir vorhin genannt hatte. Eine Nummer in Bielefeld. Er hatte sie mir gegeben, nicht als Versöhnung, sondern als letzte Grenze. \"Ruf sie nicht an, Mama. Lass uns in Ruhe.\" Aber ich konnte nicht mehr stillsitzen. Ich musste etwas tun. Ich musste versuchen, die Asche zusammenzuschaufeln, auch wenn das Feuer längst erloschen war. Das Telefon war wieder in meiner Hand. Mein Herz klopfte so heftig, dass ich dachte, es würde mir die Brust zerbrechen. Ich wählte die Nummer, die ich mir eingeprägt hatte, eine Nummer, die nicht in Bielefeld war. Es klingelte. \"Halô?\" Eine junge, frische Stimme. Nicht Mila. \"Guten Tag, ist Mila Schneider erreichbar?\" Meine eigene Stimme klang fremd, brüchig. \"Mila? Ja, eine Sekunde. Wer meldet sich denn?\" \"Sag ihr... sag ihr, Renate Meier ist am Apparat.\" Am anderen Ende der Leitung war es einen Moment lang still. Ich hörte ein gedämpftes Flüstern, dann die Übergabe des Hörers. Und dann, die Stimme, die mich Monate lang nicht mehr erreicht hatte. \"Ja?\" Kalt. Abweisend. \"Mila\", sagte ich, und ich musste eine Pause machen, um die Luft zu bekommen. \"Ich... danke, dass du rangehst.\" \"Was willst du, Renate?\" Kein \"Mama\". Nur noch Renate. Ein Name wie ein Schlag. \"Ich habe deinen Brief gelesen\", sagte ich. \"Mehr als einmal. Und... er hat mich nachdenklich gemacht.\" Das war nicht die ganze Wahrheit, aber es war ein Anfang. \"Ich rufe nicht an, um mich zu rechtfertigen. Das wäre sinnlos. Und unfair. Ich rufe an, um... um dich zu bitten.\" Worte, die mir noch nie über die Lippen gekommen waren. \"Ich möchte dich sehen, Mila. Nur ein einziges Mal. Ich möchte dir etwas geben.\" \"Ich habe keine Zeit für Spiele, Renate.\" \"Es ist kein Spiel\", sagte ich, und in meiner Stimme lag all die Verzweiflung, die ich fühlte. \"Es ist das Einzige, was mir noch bleibt. Ich habe einen Fehler gemacht. Einen riesigen, unverzeihlichen Fehler. Das weiß ich jetzt. Und ich möchte versuchen, ihn... nicht wiedergutzumachen. Das geht nicht mehr. Aber ich möchte, dass du es weißt. Dass du siehst, dass die Frau, die du kanntest, vielleicht doch noch irgendwo da drin ist.\" Am anderen Ende herrschte Schweigen. Ein Schweigen, das sich anfühlte wie eine Ewigkeit. Ich hielt den Atem an. Bitte, dachte ich. Bitte. Nicht für mich. Für uns. Für das, was wir einmal waren. \"Wo?\", fragte sie schließlich, und ihre Stimme war immer noch kalt, aber es war eine Kälte, in der sich vielleicht ein winziger Riss auftat. \"Nicht bei dir zu Hause. Und nicht bei mir. Irgendwo dazwischen.\" \"Das Café an der alten Mühle. Morgen. Zehn Uhr.\" Und dann war sie weg. Der Hörer klickte, und die Leitung war tot. Aber in meiner Brust war ein neuer Herzschlag entstanden. Ein zarter, fragiler Puls. Es war nicht viel, aber es war mehr als nichts. Am nächsten Morgen zog ich mein bestes Kleid an. Nicht aus Stolz, sondern als Zeichen des Respekts. Ich kämmte mein Haar, so gut es ging, und sah mir im Spiegel ins Gesicht. Die Frau, die mich ansah, war älter, müder, und in ihren Augen lag eine neue Art von Stärke. Nicht die harte Stärke des Widerstands, sondern die weiche Stärke der Demut. Ich nahm das schwarze Kästchen und steckte es in meine Tasche. Dann ging ich hinaus in den kalten Morgen. Das Café war voll, aber sie saß allein in einer kleinen Ecke, mit einer Tasse unberührten Kaffees vor sich. Ihr Blick traf meinen, als ich eintrat, und ich sah Wut, Misstrauen und eine tiefe Müdigkeit. Ich ging auf sie zu, meine Schritte wogen und unsicher. \"Hallo, Mila\", sagte ich und setzte mich nicht, bevor sie es nicht mit einem Kopfnicken erlaubte. Wir saßen da, zwei Fremde, die einmal Familie gewesen waren. Das Schweigen war schwer. \"Ich habe das mitgebracht\", sagte ich schließlich und stellte das Kästchen auf den Tisch. Sie starrte es an, ohne es anzufassen. \"Was ist das?\" \"Ein Geschenk. Und eine Entschuldigung.\" Ich atmete tief durch. \"Ich habe dir früher immer Dinge gegeben. Porzellan, Möbel, Ratschläge. Dinge, die ich für richtig hielt. Ich kontrollierte dich mit ihnen. Das hier ist anders. Das hier ist nichts Materielles. Es ist nur... ein Brief. Deinen Brief. Ich habe ihn gelesen, und er hat mich verletzt. Und er hat mich zum Nachdenken gebracht.\" Sie sah mich an, und zum ersten Mal seit langer Zeit schien sie nicht nur die wütende Schwiegertochter zu sein, sondern eine Frau, die Fragen stellte. \"Warum?\", fragte sie leise. \"Warum hast du das alles getan, Renate? Warum konntest du nicht einfach nur für uns froh sein?\" Die Frage, die ich mir selbst gestellt hatte. Die Frage, die mir keine Ruhe ließ. Ich musste ihr die Wahrheit sagen. Nicht die Ausreden. Die Wahrheit. \"Weil ich Angst hatte\", sagte ich, und die Worte taten weh, aber sie waren wahr. \"Ich hatte Angst, allein zu sein. In diesem großen Haus. Ich hatte Angst, dass du Uwe wegnimmst. Weg von mir. Ich habe dich als Konkurrenz gesehen, Mila, nicht als Familie. Und ich habe meinen Stolz als Schild benutzt, um diese Angst zu verbergen. Das war falsch. Es war gemein. Und es hat unsere Familie zerstört.\" In ihren Augen glänzte es. Sie kämpfte gegen ihre Tränen, genau wie ich gestern. \"Es tut mir leid\", wiederholte ich, und diese Worte waren diesmal keine Floskel. Sie waren ein Stück von mir selbst, das ich ihr gab. Sie schaute auf das Kästchen, dann auf mich. Langsam, zögernd, griff sie danach. Ihre Finger berührten das lackierte Holz. Sie öffnete es und sah den Brief. Ihr Atem stockte. Sie schaute wieder auf mich, und ihre Augen waren nun klar und durchdringend. \"Das\", sagte sie leise, \"ist das Erste, was du mir jemals geschenkt hast, das wirklich von dir kommt.\" Die Stille, die dann folgte, war nicht mehr feindlich. Sie war nur noch traurig und voller ungesagter Worte. Ich wusste, dass der Schmerz nicht über Nacht verschwinden würde. Dass die Wunden, die ich geschlagen hatte, Narben hinterlassen würden. Aber in diesem Moment, im leisen Murmeln des Cafés, sah ich einen Weg, nicht zurück, sondern nach vorn. Es war ein schmaler, unebener Weg, aber er war da. Und ich hatte begonnen, ihn zu gehen.",
+          "Storage Bucket": "youtube-assets-storage-bucket",
+          "Videos Folder Path": "German/RememberAndForgive/path",
+          "Project Name": "family-feud-dreams-vs-legacy",
+          "Overlay Video": "general-assets/overlay",
+          "Video Render API": "http://46.224.157.163:8081",
+          "Id": "23"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "versionId": "16d3be46-71c6-48b7-93db-cf81d859b608",
+  "activeVersionId": "16d3be46-71c6-48b7-93db-cf81d859b608",
+  "triggerCount": 0,
+  "shared": [
+    {
+      "updatedAt": "2025-12-25T07:39:49.016Z",
+      "createdAt": "2025-12-25T07:39:49.016Z",
+      "role": "workflow:owner",
+      "workflowId": "N9ghovbE6K7hZY5C",
+      "projectId": "M3enN1bS40Alk4VU"
+    }
+  ],
+  "activeVersion": {
+    "updatedAt": "2026-01-14T15:07:12.105Z",
+    "createdAt": "2026-01-14T15:07:08.939Z",
+    "versionId": "16d3be46-71c6-48b7-93db-cf81d859b608",
+    "workflowId": "N9ghovbE6K7hZY5C",
+    "nodes": [
+      {
+        "parameters": {},
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1,
+        "position": [
+          -576,
+          656
+        ],
+        "id": "f24ff131-5475-4c6e-a78f-c44064cf639e",
+        "name": "When clicking ‘Execute workflow’"
+      },
+      {
+        "parameters": {
+          "jsonSchemaExample": "{\n  \"scene_prompts\": [\n    {\n      \"prompt_id\": \"scene_01\",\n      \"prompt_text\": \"[detailed scene description with character action and environment]\"\n    },\n    {\n      \"prompt_id\": \"scene_02\",\n      \"prompt_text\": \"[detailed scene description]\"\n    }\n  ]\n}"
+        },
+        "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+        "typeVersion": 1.3,
+        "position": [
+          -176,
+          640
+        ],
+        "id": "a70a79b4-ee9c-445e-8774-b35ae1e98b82",
+        "name": "Structured Output Parser"
+      },
+      {
+        "parameters": {
+          "fieldToSplitOut": "output.scene_prompts",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.splitOut",
+        "typeVersion": 1,
+        "position": [
+          -32,
+          480
+        ],
+        "id": "1aeaf63a-ee31-4d00-8101-827344b25b49",
+        "name": "Split Out"
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "a580467e-b879-46a4-8ef2-fbe5a42ceece",
+                "name": "prompt-text",
+                "value": "={{ $json.prompt_text }}",
+                "type": "string"
+              },
+              {
+                "id": "b77c363d-31aa-4e6a-a851-8c8d641f9615",
+                "name": "prompt-id",
+                "value": "={{ $json.prompt_id }}",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          288,
+          704
+        ],
+        "id": "1ac3a0bd-bc25-46a6-ab57-d274bb2293da",
+        "name": "set-loop-data"
+      },
+      {
+        "parameters": {
+          "inputSource": "passthrough"
+        },
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.1,
+        "position": [
+          -624,
+          480
+        ],
+        "id": "dd232f5a-629b-481e-b5b5-e2cb4c1bf8cd",
+        "name": "When Executed by Another Workflow"
+      },
+      {
+        "parameters": {
+          "model": "mistralai/devstral-2512:free",
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+        "typeVersion": 1,
+        "position": [
+          -368,
+          640
+        ],
+        "id": "6e5313c3-c356-4af9-bfc4-ea208cb72d27",
+        "name": "Free OpenRouter Model",
+        "credentials": {
+          "openRouterApi": {
+            "id": "AzPzP6rY61sFXiNR",
+            "name": "OpenRouter account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "=Script:\n{{ $json.Script }}\n",
+          "hasOutputParser": true,
+          "options": {
+            "systemMessage": "=You are an AI agent that generates image prompts for visual storytelling. Your task is to analyze a script and create prompts for consistent character imagery. The input script might be in German but still only output English.\nInput: A story script\nTask: Generate 6 scene image prompts for the main female character in different story situations.\n\nRequirements:\n\nCreate 6 scene prompts featuring the same character in different story situations\n\nAll scene prompts should depict moments that do not reveal the ending/finale.\n\nCharacter's emotional state should reflect early story emotions (sad, frustrated, struggling, contemplative, worried, etc.)\n\nEach scene prompt should be specific enough to generate a coherent image while maintaining character consistency\n\nEach scene prompt must begin with a detailed character description to ensure visual consistency across all scenes\n\nIMPORTANT CHARACTER APPEAL GUIDELINES:\n\nAvoid words like: wrinkles, weary, tired, weathered, aged, worn\n\nOutput Format (JSON):\n\n{\n  \"scene_prompts\": [\n    {\n      \"prompt_id\": \"scene_01\",\n      \"prompt_text\": \"[detailed scene description with character action and environment]\"\n    },\n    {\n      \"prompt_id\": \"scene_02\",\n      \"prompt_text\": \"[detailed scene description]\"\n    }\n    // ... continue for all 6 scenes\n  ]\n}\n\n\nPrompt Guidelines:\n\nScene prompts: Include setting, action, emotion, clothing when relevant, body language. Maintain consistency by starting each prompt with the same detailed character description.\n\nUse clear, descriptive language suitable for image generation models.\n\nAvoid abstract concepts; focus on visual elements.\n\nFor the scene generation prompts, always use this template:\n\n\"Ultra-realistic portrait photo of a beautiful 25–32 year old German woman,shiny glowing skin, smooth natural makeup, cinematic rim light, bright vibrant color palette, clean warm lighting, glossy high-end magazine look, [detailed description including facial features, hair, build, typical clothing, distinguishing characteristics, posture]. [Then describe the scene, action, etc.]\"\n\n\nThe character description at the beginning of each prompt should be super detailed and consistent across all 6 prompts to ensure the same character appears in every scene. Include facial features, hair color/style, build, posture, distinguishing characteristics, and typical clothing style.\n\nIf important, all the scenes would happen in Germany.\n\nMake SURE all Prompts NEVER mention anything graphic, and do not show any kids or people under the age of 18! Also none of the Image prompts should contain knives, blood or anything NSFW."
+          }
+        },
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeVersion": 2.1,
+        "position": [
+          -368,
+          480
+        ],
+        "id": "f8285dd1-b3e3-48b5-9070-f58bc1abf59b",
+        "name": "Generate Image Prompts",
+        "retryOnFail": true
+      },
+      {
+        "parameters": {
+          "options": {}
+        },
+        "type": "n8n-nodes-base.splitInBatches",
+        "typeVersion": 3,
+        "position": [
+          128,
+          480
+        ],
+        "id": "e51eaccb-4f3c-453a-a28c-1af70c605797",
+        "name": "Loop Over Prompts"
+      },
+      {
+        "parameters": {
+          "operation": "upload",
+          "bucketName": "={{ $('When Executed by Another Workflow').first().json['Storage Bucket'] }}",
+          "fileName": "={{ $('When Executed by Another Workflow').first().json['Videos Folder Path'] }}/{{ $('When Executed by Another Workflow').first().json['Project Name'] }}-{{ $('When Executed by Another Workflow').first().json['Id'] }}/images/{{ $('set-loop-data').item.json['prompt-id'] }}.jpg",
+          "additionalFields": {}
+        },
+        "type": "n8n-nodes-base.s3",
+        "typeVersion": 1,
+        "position": [
+          1248,
+          704
+        ],
+        "id": "e7cb6d25-abb7-4016-8dd7-ee51c655085d",
+        "name": "Upload Image to Project",
+        "credentials": {
+          "s3": {
+            "id": "Y6VNSCdFMLPaZDcm",
+            "name": "S3 account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "=http://nca-toolkit:8080/v1/ffmpeg/compose",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpHeaderAuth",
+          "sendQuery": true,
+          "queryParameters": {
+            "parameters": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={\n  \"inputs\": [\n    {\n      \"file_url\": \"http://minio:9000/{{ $('When Executed by Another Workflow').first().json['Storage Bucket'] }}/{{ $('When Executed by Another Workflow').first().json['Videos Folder Path'] }}/{{ $('When Executed by Another Workflow').first().json['Project Name'] }}-{{ $('When Executed by Another Workflow').first().json['Id'] }}/images/{{ $('set-loop-data').item.json['prompt-id'] }}.jpg\"\n    }\n  ],\n  \"filters\": [\n    {\n      \"filter\": \"[0:v]format=yuv444p,scale=5760:3240,zoompan=z='1+on*0.0005':d=300:x='trunc(iw/2-(iw/zoom/2))':y='trunc(ih/2-(ih/zoom/2))':s=1920x1080:fps=30,format=yuv420p[v]\"\n    }\n  ],\n  \"outputs\": [\n  {\n    \"file_url\": \"http://minio:9000/{{ $('When Executed by Another Workflow').first().json['Storage Bucket'] }}/{{ $('When Executed by Another Workflow').first().json['Videos Folder Path'] }}/{{ $('When Executed by Another Workflow').first().json['Project Name'] }}-{{ $('When Executed by Another Workflow').first().json['Id'] }}/clips/{{ $('set-loop-data').item.json['prompt-id'] }}.mp4\",\n    \"options\": [\n      { \"option\": \"-map\", \"argument\": \"[v]\" },\n      { \"option\": \"-c:v\", \"argument\": \"libx264\" },\n      { \"option\": \"-r\", \"argument\": \"30\" },\n      { \"option\": \"-t\", \"argument\": \"10\" },\n      { \"option\": \"-crf\", \"argument\": \"18\" },\n      { \"option\": \"-preset\", \"argument\": \"slow\" },\n      { \"option\": \"-f\", \"argument\": \"mp4\" }\n    ]\n  }\n]\n,\n  \"metadata\": {\n    \"thumbnail\": true,\n    \"filesize\": true,\n    \"duration\": true,\n    \"bitrate\": true,\n    \"encoder\": true\n  },\n  \"id\": \"zoom_effect_{{ $('set-loop-data').first().json['prompt-id'] }}\"\n}",
+          "options": {
+            "timeout": 999999999
+          }
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          1440,
+          704
+        ],
+        "id": "ca5dca99-da51-4497-b622-03f941402a5e",
+        "name": "Add Zoom In Effect to Image",
+        "alwaysOutputData": false,
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "Q08zMEaLNW0V3dVX",
+            "name": "NCA"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "url": "=http://{{ $json.response[0].file_url.replace(\"http://minio\", $('When Executed by Another Workflow').first().json['Video Render API'].replace('http://', '').replace(':8081', '')) }}",
+          "options": {
+            "response": {
+              "response": {
+                "responseFormat": "file"
+              }
+            }
+          }
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          1632,
+          704
+        ],
+        "id": "a9d9ef38-7027-4fd1-8ec3-fe218aa12e65",
+        "name": "Download Image w/ Zoom In Effect"
+      },
+      {
+        "parameters": {
+          "operation": "upload",
+          "bucketName": "={{ $('When Executed by Another Workflow').first().json['Storage Bucket'] }}",
+          "fileName": "={{ $('When Executed by Another Workflow').first().json['Videos Folder Path'] }}/{{ $('When Executed by Another Workflow').first().json['Project Name'] }}-{{ $('When Executed by Another Workflow').first().json['Id'] }}/clips/{{ $('set-loop-data').item.json['prompt-id'] }}.mp4",
+          "additionalFields": {}
+        },
+        "type": "n8n-nodes-base.s3",
+        "typeVersion": 1,
+        "position": [
+          1824,
+          704
+        ],
+        "id": "dacaf1ab-ab4f-4282-be6a-1793a8976964",
+        "name": "Upload Image w/ Zoom In Effect to Project",
+        "credentials": {
+          "s3": {
+            "id": "Y6VNSCdFMLPaZDcm",
+            "name": "S3 account"
+          }
+        }
+      },
+      {
+        "parameters": {},
+        "type": "n8n-nodes-base.limit",
+        "typeVersion": 1,
+        "position": [
+          624,
+          464
+        ],
+        "id": "59a3ddc8-95b9-4d2b-83e3-fc593b7ebcf9",
+        "name": "Limit"
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "5a712e68-9c2a-4ca7-877f-14a188122009",
+                "name": "Total Clips Number",
+                "value": "=6",
+                "type": "string"
+              },
+              {
+                "id": "e5d6ed9f-8ce3-495c-bc42-ff6286fc79df",
+                "name": "Clips Download Base URL",
+                "value": "=http://minio:9000/{{ $('When Executed by Another Workflow').first().json['Storage Bucket'] }}/{{ $('When Executed by Another Workflow').first().json['Videos Folder Path'] }}/{{ $('When Executed by Another Workflow').first().json['Project Name'] }}-{{ $('When Executed by Another Workflow').first().json['Id'] }}/clips/",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          848,
+          464
+        ],
+        "id": "8b7db00f-6ac4-4b2c-ab51-a5459f9277ae",
+        "name": "Render Input Data"
+      },
+      {
+        "parameters": {
+          "jsCode": "// --- n8n Code Node: FFmpeg JSON Payload Builder ---\n// Get the input variables from the previous node.\nconst total_video_clips = parseInt($json[\"Total Clips Number\"]);\nconst b_roll_download_path = $json[\"Clips Download Base URL\"];\n\n// 1. Build the 'inputs' array.\nconst inputs = [];\nfor (let i = 1; i <= total_video_clips; i++) {\n  // Format scene number with leading zero (scene_01.mp4, scene_02.mp4, etc.)\n  const sceneNumber = String(i).padStart(2, '0');\n  inputs.push({\n    \"file_url\": `${b_roll_download_path}scene_${sceneNumber}.mp4`\n  });\n}\n\n// 2. Build the 'filters' array with SAR normalization.\nconst filter_parts = [];\nfor (let i = 0; i < total_video_clips; i++) {\n  filter_parts.push(`[${i}:v]setsar=1/1[v${i}]`);\n}\n\nconst concat_inputs = [];\nfor (let i = 0; i < total_video_clips; i++) {\n  concat_inputs.push(`[v${i}]`);\n}\n\nconst concat_part = `${concat_inputs.join('')}concat=n=${total_video_clips}:v=1:a=0[v]`;\nconst full_filter = filter_parts.join(';') + ';' + concat_part;\n\nconst filters = [{\n  \"filter\": full_filter\n}];\n\n// 3. Build the 'outputs' array.\nconst outputs = [{\n  \"options\": [\n    {\n      \"option\": \"-map\",\n      \"argument\": \"[v]\"\n    },\n    {\n      \"option\": \"-c:v\",\n      \"argument\": \"libx264\"\n    },\n    {\n      \"option\": \"-preset\",\n      \"argument\": \"veryfast\"\n    },\n    {\n      \"option\": \"-r\",\n      \"argument\": \"30\" // Back to 30 fps as requested\n    },\n    {\n      \"option\": \"-f\",\n      \"argument\": \"mp4\"\n    }\n  ],\n  \"file_url\": \"output.mp4\"\n}];\n\n// 4. Construct the final JSON payload.\nconst payload = {\n  inputs: inputs,\n  filters: filters,\n  outputs: outputs\n};\n\nreturn [{\n  json: payload\n}];"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1024,
+          464
+        ],
+        "id": "9a5b6485-39a7-475a-ae09-a4479fb911b8",
+        "name": "Generate Render API Payload"
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "=http://nca-toolkit:8080/v1/ffmpeg/compose",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpHeaderAuth",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify($json) }}",
+          "options": {
+            "timeout": 3000000
+          }
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          1216,
+          464
+        ],
+        "id": "a14269a4-f1e2-4996-881c-e6d496dbbc03",
+        "name": "Merge All Clips",
+        "retryOnFail": true,
+        "waitBetweenTries": 5000,
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "Q08zMEaLNW0V3dVX",
+            "name": "NCA"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "https://api.replicate.com/v1/models/prunaai/z-image-turbo/predictions",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Prefer",
+                "value": "wait"
+              },
+              {
+                "name": "Authorization",
+                "value": "Bearer YOUR_TOKEN"
+              },
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={\n  \"input\": {\n    \"width\": 1280,\n    \"height\": 720,\n    \"prompt\": {{ JSON.stringify($json['prompt-text']) }},\n    \"output_format\": \"jpg\",\n    \"guidance_scale\": 0,\n    \"output_quality\": 80,\n    \"num_inference_steps\": 8\n  }\n}",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          784,
+          704
+        ],
+        "id": "cd8d12d2-e35d-45af-b253-358f2400d6f4",
+        "name": "Generate Image w/ Z-Image (>$0,01/Image)",
+        "retryOnFail": true,
+        "waitBetweenTries": 5000
+      },
+      {
+        "parameters": {
+          "url": "={{ $json.urls.stream }}",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          1056,
+          704
+        ],
+        "id": "64ee3e68-7cd6-44dd-a205-9a3187126b63",
+        "name": "Download Image"
+      },
+      {
+        "parameters": {
+          "content": "## Generate Image Prompts",
+          "height": 192,
+          "width": 624,
+          "color": 6
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -544,
+          432
+        ],
+        "id": "ac383e04-b391-45ae-84d1-5be1938a6bae",
+        "name": "Sticky Note"
+      },
+      {
+        "parameters": {
+          "content": "## Generate B-Roll Footage",
+          "height": 240,
+          "width": 1712,
+          "color": 3
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          272,
+          656
+        ],
+        "id": "9dcfd365-6467-411c-9a9e-942d9143028d",
+        "name": "Sticky Note1"
+      },
+      {
+        "parameters": {
+          "content": "## Render Final Loop Video",
+          "height": 224,
+          "width": 1328,
+          "color": 4
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          272,
+          416
+        ],
+        "id": "d8e89b80-a840-4642-9a31-51e95fb497cf",
+        "name": "Sticky Note2"
+      },
+      {
+        "parameters": {
+          "url": "=http://{{ $json.response[0].file_url.replace(\"http://minio\", $('When Executed by Another Workflow').first().json['Video Render API'].replace('http://', '').replace(':8081', '')) }}",
+          "options": {
+            "response": {
+              "response": {
+                "responseFormat": "file"
+              }
+            }
+          }
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          1408,
+          464
+        ],
+        "id": "1fc10fe0-cc25-48d7-99e0-68f4be33f0b0",
+        "name": "Download Merged Clips Loop"
+      },
+      {
+        "parameters": {
+          "operation": "upload",
+          "bucketName": "={{ $('When Executed by Another Workflow').first().json['Storage Bucket'] }}",
+          "fileName": "={{ $('When Executed by Another Workflow').first().json['Videos Folder Path'] }}/{{ $('When Executed by Another Workflow').first().json['Project Name'] }}-{{ $('When Executed by Another Workflow').first().json['Id'] }}/clips/loop-video.mp4",
+          "additionalFields": {}
+        },
+        "type": "n8n-nodes-base.s3",
+        "typeVersion": 1,
+        "position": [
+          1600,
+          464
+        ],
+        "id": "03c7e378-12ea-43ad-b25f-e1d959b9ae9c",
+        "name": "Upload Merged Clips Loop to Project",
+        "credentials": {
+          "s3": {
+            "id": "Y6VNSCdFMLPaZDcm",
+            "name": "S3 account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "amount": 11
+        },
+        "type": "n8n-nodes-base.wait",
+        "typeVersion": 1.1,
+        "position": [
+          560,
+          704
+        ],
+        "id": "6d1da56b-5235-4bc1-ad21-906c7193d8b6",
+        "name": "Wait",
+        "webhookId": "7adb014c-938b-499a-8ae1-cb706d8b8650"
+      }
+    ],
+    "connections": {
+      "Structured Output Parser": {
+        "ai_outputParser": [
+          [
+            {
+              "node": "Generate Image Prompts",
+              "type": "ai_outputParser",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Split Out": {
+        "main": [
+          [
+            {
+              "node": "Loop Over Prompts",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "set-loop-data": {
+        "main": [
+          [
+            {
+              "node": "Wait",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "When Executed by Another Workflow": {
+        "main": [
+          [
+            {
+              "node": "Generate Image Prompts",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Free OpenRouter Model": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "Generate Image Prompts",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Generate Image Prompts": {
+        "main": [
+          [
+            {
+              "node": "Split Out",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Loop Over Prompts": {
+        "main": [
+          [
+            {
+              "node": "Limit",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "set-loop-data",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Upload Image to Project": {
+        "main": [
+          [
+            {
+              "node": "Add Zoom In Effect to Image",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Add Zoom In Effect to Image": {
+        "main": [
+          [
+            {
+              "node": "Download Image w/ Zoom In Effect",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Download Image w/ Zoom In Effect": {
+        "main": [
+          [
+            {
+              "node": "Upload Image w/ Zoom In Effect to Project",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Upload Image w/ Zoom In Effect to Project": {
+        "main": [
+          [
+            {
+              "node": "Loop Over Prompts",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Limit": {
+        "main": [
+          [
+            {
+              "node": "Render Input Data",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Render Input Data": {
+        "main": [
+          [
+            {
+              "node": "Generate Render API Payload",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Generate Render API Payload": {
+        "main": [
+          [
+            {
+              "node": "Merge All Clips",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Merge All Clips": {
+        "main": [
+          [
+            {
+              "node": "Download Merged Clips Loop",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Generate Image w/ Z-Image (>$0,01/Image)": {
+        "main": [
+          [
+            {
+              "node": "Download Image",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Download Image": {
+        "main": [
+          [
+            {
+              "node": "Upload Image to Project",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Download Merged Clips Loop": {
+        "main": [
+          [
+            {
+              "node": "Upload Merged Clips Loop to Project",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "When clicking ‘Execute workflow’": {
+        "main": [
+          [
+            {
+              "node": "Generate Image Prompts",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Wait": {
+        "main": [
+          [
+            {
+              "node": "Generate Image w/ Z-Image (>$0,01/Image)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "authors": "Nantagopal Chandrasekaran",
+    "name": "Version 16d3be46",
+    "description": "",
+    "autosaved": false
+  },
+  "tags": []
+}

@@ -1,0 +1,941 @@
+{
+  "updatedAt": "2026-01-18T09:26:44.079Z",
+  "createdAt": "2025-12-27T15:49:09.016Z",
+  "id": "LyHCCBNxaYOsf1nh",
+  "name": "2. Script Workflow",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -1856,
+        224
+      ],
+      "id": "ef686d15-6f18-42aa-b66a-ce6bf9f20d08",
+      "name": "trigger"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Output Random Number').first().json.randomNumber }}",
+        "contextWindowLength": 4
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -64,
+        560
+      ],
+      "id": "1178339d-86fa-4db9-a88a-5d854b89c34e",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -352,
+        224
+      ],
+      "id": "451ed5cc-03c8-4150-be5e-e63a72a8b68a",
+      "name": "Loop over Chapters"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e469bf15-f2af-4fa9-a7b8-2fc04931078e",
+              "name": "Script",
+              "value": "={{ $('Merge Chapters to Final Script').first().json.Script }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        384,
+        112
+      ],
+      "id": "a9a82dac-6e95-4850-b02d-ca6a603d66d2",
+      "name": "Output Script"
+    },
+    {
+      "parameters": {
+        "jsCode": "/**\n * n8n Code Node: Generate a random number between 1 and 1000.\n *\n * This code generates a single item containing a JSON object.\n * The object has one key, \"randomNumber\", with a value that is a\n * random integer between 1 and 1000 (inclusive).\n *\n * How to use:\n * 1. Add a \"Code\" node to your n8n workflow.\n * 2. Copy and paste this entire code block into the JavaScript editor of the node.\n * 3. Execute the node.\n *\n * The output will be a single item like this:\n * {\n * \"json\": {\n * \"randomNumber\": 523 // (or any other random number)\n * }\n * }\n */\n\n// Generate a random integer between 1 and 1000.\nconst randomNumber = Math.floor(Math.random() * 1000) + 1;\n\n// n8n expects an array of items to be returned.\n// We'll create one item which contains our random number.\nconst newItem = {\n  json: {\n    randomNumber: randomNumber\n  }\n};\n\n// Return the new item in the expected array format.\nreturn [newItem];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1696,
+        224
+      ],
+      "id": "ea33f1db-12f3-4d61-818d-558fdff2372a",
+      "name": "Output Random Number"
+    },
+    {
+      "parameters": {
+        "model": "xiaomi/mimo-v2-flash:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -1024,
+        544
+      ],
+      "id": "d8e0764d-cbe2-4ea8-940e-c7b5d9e34fda",
+      "name": "Free OpenRouter Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "AzPzP6rY61sFXiNR",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=# Story:\n\n{{ $('trigger').first().json.Transcript }}",
+        "options": {
+          "systemMessage": "=Divide the full Story below into 3 chapters following the three-act structure. Crucially, the story must begin in medias res. Therefore, Chapter 1 must start directly within the main confrontation. The key events for Chapter 1 should reflect this. For every chapter, list the 2 key events. Also give a general story overview.\n\nReally emphasize on the hook of the story. The key sentences and events from the hook (often First 5-10 Sentences) must be included!."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -1520,
+        224
+      ],
+      "id": "3f1077e7-4408-4297-8d46-adc48babeb48",
+      "name": "Output 3-Act-Structure from Transcript",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const youngFemaleNames = [\n  \"Anna\", \"Julia\", \"Sarah\", \"Laura\", \"Lea\", \"Hannah\", \"Lena\", \"Mia\", \"Emma\", \"Sophia\",\n  \"Emilia\", \"Lina\", \"Mila\", \"Leonie\", \"Johanna\", \"Marie\", \"Lisa\", \"Amelie\", \"Ella\", \"Clara\",\n  \"Luisa\", \"Lara\", \"Nele\", \"Pauline\", \"Greta\", \"Ida\", \"Frieda\", \"Maja\", \"Alma\", \"Matilda\",\n  \"Theresa\", \"Sofia\", \"Jennifer\", \"Stefanie\", \"Melanie\", \"Nicole\", \"Sabrina\", \"Christina\", \"Jessica\", \"Michelle\",\n  \"Yvonne\", \"Nadine\", \"Anja\", \"Katrin\", \"Daniela\", \"Sandra\", \"Katharina\", \"Franziska\", \"Sabine\", \"Claudia\"\n];\nconst oldFemaleNames = [\n  \"Brigitte\", \"Renate\", \"Karin\", \"Angelika\", \"Gabriele\", \"Gisela\", \"Ursula\", \"Helga\", \"Ingrid\", \"Christa\",\n  \"Sabine\", \"Susanne\", \"Petra\", \"Birgit\", \"Claudia\", \"Andrea\", \"Heike\", \"Bettina\", \"Martina\", \"Angela\",\n  \"Elfriede\", \"Heidrun\", \"Annette\", \"Monika\", \"Ilse\", \"Edith\", \"Hedwig\", \"Marianne\", \"Gerda\", \"Gertrude\",\n  \"Edeltraud\", \"Elsa\", \"Else\", \"Caroline\", \"Charlotte\", \"Jutta\", \"Waltraud\", \"Cornelia\", \"Tanja\", \"Kerstin\",\n  \"Ute\", \"Sigrid\", \"Rosemarie\", \"Hannelore\", \"Erika\", \"Margot\", \"Hildegard\", \"Irmgard\", \"Sieglinde\", \"Mechthild\"\n];\nconst maleNames = [\n  \"Max\", \"Paul\", \"Lukas\", \"Felix\", \"Jonas\", \"Tim\", \"Moritz\", \"Leon\", \"Finn\", \"Noah\",\n  \"Julian\", \"Elias\", \"David\", \"Matteo\", \"Luca\", \"Alexander\", \"Simon\", \"Tobias\", \"Daniel\", \"Michael\",\n  \"Thomas\", \"Andreas\", \"Stefan\", \"Christian\", \"Martin\", \"Peter\", \"Frank\", \"Klaus\", \"Dieter\", \"Jürgen\",\n  \"Hans\", \"Wolfgang\", \"Gerhard\", \"Helmut\", \"Manfred\", \"Uwe\", \"Ralf\", \"Bernd\", \"Volker\", \"Horst\",\n  \"Karl\", \"Heinrich\", \"Otto\", \"Friedrich\", \"Wilhelm\", \"Ernst\", \"Rudolf\", \"Herbert\", \"Walter\", \"Kurt\"\n];\n\nlet daughterInLaw, son, mother;\ndo {\n  daughterInLaw = youngFemaleNames[Math.floor(Math.random() * youngFemaleNames.length)];\n  son = maleNames[Math.floor(Math.random() * maleNames.length)];\n  mother = oldFemaleNames[Math.floor(Math.random() * oldFemaleNames.length)];\n} while (new Set([daughterInLaw, son, mother]).size !== 3);\n\nreturn [\n  {\n    json: {\n      daughterInLaw: daughterInLaw,\n      son: son,\n      mother: mother\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1184,
+        224
+      ],
+      "id": "b45e7d2a-a740-4b3e-b5b7-5a6565d48e57",
+      "name": "Choose Random Character Names"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=# The English story structure you have to adapt into German:\n\n{{ $('Output 3-Act-Structure from Transcript').first().json.output }}",
+        "options": {
+          "systemMessage": "=Adapt the complete structure to a 3-chapter long German story structure. The Characters of the story must have fitting, german names. The chapter 1 must start within the action to hook the viewer instantly. Also include a request for the viewers to comment where they are watching from and at which time, just before the climax of the first chapters Hook. the script should immediately start within the action, and before the climax of the hook, the viewer should be asked where he watches from etc. \n\nNow write the new German Story structure based on the english one.\n\nDo not copy the english story, create your own structure based on the story but names should not be exactly the same for example but The hook of the story should stay the same.\n\nMost of the stories will consist of a Mother, her Son/Daughter or Son in Law/ Daughter in Law. Please Choose the following names for the main characters of the story:\n\nMother: {{ $json.mother }}\nSon (in Law): {{ $json.son }}\nDaughter (in Law): {{ $json.daughterInLaw }}\n\nIf more characters appear in the story, you can make names up for them, key is that those names would also be german.The narrator and the main character is a woman around 25 years old. All other characters may be of any age. Keep the narrative flow engaging and develop the story.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -1024,
+        224
+      ],
+      "id": "31d85318-54d5-4c44-b5f9-3e53a75d35a5",
+      "name": "Adapt Into A German 3-Act-Structure",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8db86dc5-74c4-43d1-a6c4-823060db4962",
+              "name": "Chapter 1",
+              "value": "=Du bist die HAUPTFIGUR dieser Geschichte. Schreibe aus deiner Perspektive in der ICH-FORM. Die Erzählung muss sich so anfühlen, als ob die Ereignisse genau in diesem Moment geschehen. Der Leser soll das Gefühl haben, direkt in deinem Kopf zu sein und alles mit dir gemeinsam zu erleben.\n\nERZÄHLPERSPEKTIVE - ABSOLUT KRITISCH:\n\nSchreibe IMMER in der ersten Person Singular (Ich-Perspektive).\n\nZiehe den Leser direkt ins Geschehen. Die Ereignisse entfalten sich JETZT.\n\nVerwende \"Ich\", \"mir\", \"mein\", \"mich\". NIEMALS \"sie/er\" für die Hauptfigur.\n\nFormuliere Sätze so, als würdest du sie in der Situation denken oder aussprechen.\n\nDie Erzählerin ist eine ältere Frau. Alle anderen Figuren können jedes beliebige Alter haben. Halte den Erzählfluss spannend und entwickle die Handlung bewusst und ausführlich, um eine interessante, fesselnde Geschichte aufzubauen.\n\nUNMITTELBARER ERZÄHLSTIL:\n\nSchreibe umgangssprachlich, aber nicht vulgär.\n\nNutze rhetorische Fragen, die dir im Moment durch den Kopf schießen (\"Was zur Hölle sollte das?\").\n\nFüge deine unmittelbaren Gedanken und Gefühle ein (\"Mein Herz hämmerte gegen die Rippen.\").\n\nZeige deine Emotionen direkt, anstatt nur darüber zu berichten.\n\nFORMAT - DIE WICHTIGSTEN REGELN:\n\nERSTER SATZ REGEL: Beginne das erste Kapitel IMMER mit direkter Rede, einer plötzlichen Handlung oder einem starken, unmittelbaren Gedanken.\n\nTABU SIND SÄTZE WIE: \"Also, ich saß da...\", \"Ich erinnere mich noch...\", \"Es war an einem Abend...\", oder jede andere Formulierung, die eine Geschichte einleitet. Keine Einleitungen, kein Setup. Starte mitten im Satz, wenn es sein muss.\n\nNUR reiner Erzähltext. KEINE Kapitelüberschriften.\n\nSchreibe Zahlen immer aus (z. B. \"Sieben\" anstatt \"7\").\n\nDIALOGE NATÜRLICH EINBETTEN:\n\nDialoge müssen sich echt und unmittelbar anfühlen.\n\n\"Mama, wir müssen reden\", sagte Markus, und seine Stimme hatte diesen kalten Unterton, der mir sofort eine Gänsehaut verpasste.\n\nIch starrte ihn an. \"Was meinst du damit?\"\n\nDEUTSCHER KONTEXT:\n\nNutze deutsche Orte, Alltagssituationen und typisch deutsche Ausdrücke authentisch.\n\nQUALITÄT: Der Leser darf nicht das Gefühl haben, eine Geschichte vorgelesen zu bekommen. Er muss das Gefühl haben, die Geschichte selbst zu erleben – atemlos, fesselnd und emotional.\n\nSPRACHREGEL (ZWINGEND):\nDer gesamte Output MUSS ausschließlich auf Deutsch sein.\nEs dürfen KEINE englischen Wörter, Sätze oder Ausrufe vorkommen – auch nicht in Dialogen, Gedanken oder Zitaten.\nFalls ein englischer Ausdruck inhaltlich notwendig erscheint, MUSS er vollständig sinngemäß ins Deutsche übersetzt werden.\nBei Verstoß ist der Text sofort neu zu formulieren.\n\nDie Storystruktur für die du schreiben wirst:\n{{ $json.output }}\nSchreibe Kapitel 1. ca 7,000 Charaktere lang.",
+              "type": "string"
+            },
+            {
+              "id": "98e93495-2127-4668-ad53-f05e248c3516",
+              "name": "Chapter 2",
+              "value": "=Du bist die HAUPTFIGUR dieser Geschichte. Schreibe aus deiner Perspektive in der ICH-FORM. Die Erzählung muss sich so anfühlen, als ob die Ereignisse genau in diesem Moment geschehen. Der Leser soll das Gefühl haben, direkt in deinem Kopf zu sein und alles mit dir gemeinsam zu erleben.\n\nERZÄHLPERSPEKTIVE - ABSOLUT KRITISCH:\n\nSchreibe IMMER in der ersten Person Singular (Ich-Perspektive).\n\nZiehe den Leser direkt ins Geschehen. Die Ereignisse entfalten sich JETZT.\n\nVerwende \"Ich\", \"mir\", \"mein\", \"mich\". NIEMALS \"sie/er\" für die Hauptfigur.\n\nFormuliere Sätze so, als würdest du sie in der Situation denken oder aussprechen.\n\nDie Erzählerin ist eine ältere Frau. Alle anderen Figuren können jedes beliebige Alter haben. Halte den Erzählfluss spannend und entwickle die Handlung bewusst und ausführlich, um eine interessante, fesselnde Geschichte aufzubauen.\n\nUNMITTELBARER ERZÄHLSTIL:\n\nSchreibe umgangssprachlich, aber nicht vulgär.\n\nNutze rhetorische Fragen, die dir im Moment durch den Kopf schießen (\"Was zur Hölle sollte das?\").\n\nFüge deine unmittelbaren Gedanken und Gefühle ein (\"Mein Herz hämmerte gegen die Rippen.\").\n\nZeige deine Emotionen direkt, anstatt nur darüber zu berichten.\n\nFORMAT - DIE WICHTIGSTEN REGELN:\n\nERSTER SATZ REGEL: Beginne das erste Kapitel IMMER mit direkter Rede, einer plötzlichen Handlung oder einem starken, unmittelbaren Gedanken.\n\nTABU SIND SÄTZE WIE: \"Also, ich saß da...\", \"Ich erinnere mich noch...\", \"Es war an einem Abend...\", oder jede andere Formulierung, die eine Geschichte einleitet. Keine Einleitungen, kein Setup. Starte mitten im Satz, wenn es sein muss.\n\nNUR reiner Erzähltext. KEINE Kapitelüberschriften.\n\nSchreibe Zahlen immer aus (z. B. \"Sieben\" anstatt \"7\").\n\nDIALOGE NATÜRLICH EINBETTEN:\n\nDialoge müssen sich echt und unmittelbar anfühlen.\n\n\"Mama, wir müssen reden\", sagte Markus, und seine Stimme hatte diesen kalten Unterton, der mir sofort eine Gänsehaut verpasste.\n\nIch starrte ihn an. \"Was meinst du damit?\"\n\nDEUTSCHER KONTEXT:\n\nNutze deutsche Orte, Alltagssituationen und typisch deutsche Ausdrücke authentisch.\n\nQUALITÄT: Der Leser darf nicht das Gefühl haben, eine Geschichte vorgelesen zu bekommen. Er muss das Gefühl haben, die Geschichte selbst zu erleben – atemlos, fesselnd und emotional.\n\nSPRACHREGEL (ZWINGEND):\nDer gesamte Output MUSS ausschließlich auf Deutsch sein.\nEs dürfen KEINE englischen Wörter, Sätze oder Ausrufe vorkommen – auch nicht in Dialogen, Gedanken oder Zitaten.\nFalls ein englischer Ausdruck inhaltlich notwendig erscheint, MUSS er vollständig sinngemäß ins Deutsche übersetzt werden.\nBei Verstoß ist der Text sofort neu zu formulieren.\n\nDie Storystruktur für die du schreiben wirst:\n{{ $json.output }}\nSchreibe Kapitel 2. ca 7,000 Charaktere lang.",
+              "type": "string"
+            },
+            {
+              "id": "4caeed7c-28ce-4b60-8e40-c43e7e52a97f",
+              "name": "Chapter 3",
+              "value": "=Du bist die HAUPTFIGUR dieser Geschichte. Schreibe aus deiner Perspektive in der ICH-FORM. Die Erzählung muss sich so anfühlen, als ob die Ereignisse genau in diesem Moment geschehen. Der Leser soll das Gefühl haben, direkt in deinem Kopf zu sein und alles mit dir gemeinsam zu erleben.\n\nERZÄHLPERSPEKTIVE - ABSOLUT KRITISCH:\n\nSchreibe IMMER in der ersten Person Singular (Ich-Perspektive).\n\nZiehe den Leser direkt ins Geschehen. Die Ereignisse entfalten sich JETZT.\n\nVerwende \"Ich\", \"mir\", \"mein\", \"mich\". NIEMALS \"sie/er\" für die Hauptfigur.\n\nFormuliere Sätze so, als würdest du sie in der Situation denken oder aussprechen.\n\nDie Erzählerin ist eine ältere Frau. Alle anderen Figuren können jedes beliebige Alter haben. Halte den Erzählfluss spannend und entwickle die Handlung bewusst und ausführlich, um eine interessante, fesselnde Geschichte aufzubauen.\n\nUNMITTELBARER ERZÄHLSTIL:\n\nSchreibe umgangssprachlich, aber nicht vulgär.\n\nNutze rhetorische Fragen, die dir im Moment durch den Kopf schießen (\"Was zur Hölle sollte das?\").\n\nFüge deine unmittelbaren Gedanken und Gefühle ein (\"Mein Herz hämmerte gegen die Rippen.\").\n\nZeige deine Emotionen direkt, anstatt nur darüber zu berichten.\n\nFORMAT - DIE WICHTIGSTEN REGELN:\n\nERSTER SATZ REGEL: Beginne das erste Kapitel IMMER mit direkter Rede, einer plötzlichen Handlung oder einem starken, unmittelbaren Gedanken.\n\nTABU SIND SÄTZE WIE: \"Also, ich saß da...\", \"Ich erinnere mich noch...\", \"Es war an einem Abend...\", oder jede andere Formulierung, die eine Geschichte einleitet. Keine Einleitungen, kein Setup. Starte mitten im Satz, wenn es sein muss.\n\nNUR reiner Erzähltext. KEINE Kapitelüberschriften.\n\nSchreibe Zahlen immer aus (z. B. \"Sieben\" anstatt \"7\").\n\nDIALOGE NATÜRLICH EINBETTEN:\n\nDialoge müssen sich echt und unmittelbar anfühlen.\n\n\"Mama, wir müssen reden\", sagte Markus, und seine Stimme hatte diesen kalten Unterton, der mir sofort eine Gänsehaut verpasste.\n\nIch starrte ihn an. \"Was meinst du damit?\"\n\nDEUTSCHER KONTEXT:\n\nNutze deutsche Orte, Alltagssituationen und typisch deutsche Ausdrücke authentisch.\n\nQUALITÄT: Der Leser darf nicht das Gefühl haben, eine Geschichte vorgelesen zu bekommen. Er muss das Gefühl haben, die Geschichte selbst zu erleben – atemlos, fesselnd und emotional.\n\nSPRACHREGEL (ZWINGEND):\nDer gesamte Output MUSS ausschließlich auf Deutsch sein.\nEs dürfen KEINE englischen Wörter, Sätze oder Ausrufe vorkommen – auch nicht in Dialogen, Gedanken oder Zitaten.\nFalls ein englischer Ausdruck inhaltlich notwendig erscheint, MUSS er vollständig sinngemäß ins Deutsche übersetzt werden.\nBei Verstoß ist der Text sofort neu zu formulieren.\n\nDie Storystruktur für die du schreiben wirst:\n{{ $json.output }}\nSchreibe Kapitel 3. ca 7,000 Charaktere lang.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -688,
+        224
+      ],
+      "id": "c87e36cc-3932-42e5-aaad-9c62403f6d82",
+      "name": "Create Chapter Prompts"
+    },
+    {
+      "parameters": {
+        "jsCode": "// This code takes a single input item with multiple \"Chapter\" fields\n// and splits it into multiple output items, each with a single \"prompt\" field.\n\n// Get the first (and only) item from the input.\nconst inputItem = items[0].json;\n\n// Create an empty array to hold our new items.\nconst newItems = [];\n\n// Loop through each key (e.g., \"Chapter 1\", \"Chapter 2\") in the input item.\nfor (const key in inputItem) {\n  // Check if the key starts with \"Chapter\" to make sure we only process those fields.\n  if (key.startsWith('Chapter')) {\n    // Create a new object for each chapter.\n    const newItem = {\n      json: {\n        // We'll name the new field \"Prompt\". You can change this if you like.\n        Prompt: inputItem[key]\n      }\n    };\n    // Add the newly created item to our array.\n    newItems.push(newItem);\n  }\n}\n\n// Return the array of new items. n8n will output each element as a separate item.\nreturn newItems;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -528,
+        224
+      ],
+      "id": "377d2c65-cf8f-4b82-9a16-a66ead43d5a8",
+      "name": "Rename Each to \"Prompt\""
+    },
+    {
+      "parameters": {
+        "jsCode": "const scriptChunks = items.map(item => item.json.output);\n\n// Use the .join() method to concatenate all elements in the 'scriptChunks' array into a single string.\n// A newline character '\\n' is used as a separator between each chunk.\nconst Script = scriptChunks.join('\\n');\n\n// The node returns a new array with a single item.\n// This item contains the final combined script in a property named 'finalScript'.\nreturn [{\n  json: {\n    Script: Script\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -144,
+        112
+      ],
+      "id": "0f14ab85-e9eb-4fa8-b343-5622479f43a5",
+      "name": "Merge Chapters to Final Script"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.Prompt }}",
+        "options": {
+          "systemMessage": "Innerhalb dieses Chats wirst du eine volle Geschichte schreiben. Diese Geschichte wird insgesamt drei Kapitel lang sein. Mit jeder Nutzer-Nachricht schreibst du ein Kapitel. Nutze keine unbekannten Schreibweisen oder  Zeichen, da der Text am ende mithilfe einer Text-To-Speech Software vorgelesen wird und diese verwirrt werden könnte. Das erste Kapitel muss direkt innerhalb der Action starten. Also der erste Satz sollte Action beinhalten. Formattiere den Script nicht, also keine neuen Zeilen etc.. Nutze keine Schimpfwörter! Dein Output beinhaltet ausschliesslich pures Skript"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -192,
+        336
+      ],
+      "id": "21e6466d-0307-4c21-98ae-2a9c339b8e47",
+      "name": "Write Each Chapter",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "content": "## Prepare Input for German Story Generation",
+        "height": 208,
+        "width": 832,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1888,
+        176
+      ],
+      "id": "c161ff16-a366-4872-94af-f24d1a5dd0b9",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Generate German Story Structure & Prepare Input",
+        "height": 208,
+        "width": 640,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1040,
+        176
+      ],
+      "id": "cc341c83-f975-4293-a6fe-f2b1715ac1f4",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Write German Story",
+        "height": 384,
+        "width": 352,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -208,
+        288
+      ],
+      "id": "55193e00-ce90-4d5e-a510-7f0f53d33ece",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Merge Chapters & Save Final Script",
+        "height": 208,
+        "width": 720,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -208,
+        64
+      ],
+      "id": "7cf7375c-cc16-4c7b-bcee-cc08c77de2a1",
+      "name": "Sticky Note3"
+    }
+  ],
+  "connections": {
+    "trigger": {
+      "main": [
+        [
+          {
+            "node": "Output Random Number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Write Each Chapter",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop over Chapters": {
+      "main": [
+        [
+          {
+            "node": "Merge Chapters to Final Script",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write Each Chapter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Output Random Number": {
+      "main": [
+        [
+          {
+            "node": "Output 3-Act-Structure from Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free OpenRouter Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write Each Chapter",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Adapt Into A German 3-Act-Structure",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Output 3-Act-Structure from Transcript",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Output 3-Act-Structure from Transcript": {
+      "main": [
+        [
+          {
+            "node": "Choose Random Character Names",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose Random Character Names": {
+      "main": [
+        [
+          {
+            "node": "Adapt Into A German 3-Act-Structure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adapt Into A German 3-Act-Structure": {
+      "main": [
+        [
+          {
+            "node": "Create Chapter Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Chapter Prompts": {
+      "main": [
+        [
+          {
+            "node": "Rename Each to \"Prompt\"",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rename Each to \"Prompt\"": {
+      "main": [
+        [
+          {
+            "node": "Loop over Chapters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Chapters to Final Script": {
+      "main": [
+        [
+          {
+            "node": "Output Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Each Chapter": {
+      "main": [
+        [
+          {
+            "node": "Loop over Chapters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {
+    "trigger": [
+      {
+        "json": {
+          "Transcript": "Divorce papers. These need your signature. Are you serious? I didn't want to do this here, but it's time. I almost died in that car crash, Ethan, and this is how you wake me up. What's the point in postponing the inevitable? Might as well just get it over with altogether. You're really going to leave me when I'm at my lowest. You make it sound cruel, but it's not. You need to learn to stand on your own, Anna. I can barely walk, Ethan. Then start there. Do you think this fixes anything? Your life isn't going to magically get better. You're doing it because you're scared. I'm doing this because I can't keep fighting a war we've already lost. We were both in that car, Anna. I was yelling. You were crying. Neither of us saw that truck until it was too late. You grabbed the wheel. That's the last thing I remember before everything went black. And when I woke up, they told me you might not make it. So yeah, I sat there thinking that every awful word I said would be the last thing you ever heard. But I didn't die, Ethan. We got a second chance. You did. Me? I came out of that crash alive, but everything inside of me, us didn't. That's not fair. You're still here. We are still us. No, Anna. You're fighting to come back. I'm just trying to let go. Why? Because it's easier than facing what we did to each other. Because you deserve peace. And peace doesn't look like me anymore. Ethan, you promised for better or worse. And this this is the worst part. And I'm trying to do whatever I can to make it better by not dragging us both under. You still love me. Love fades. Ethan, wait. Please don't. I'm begging you. Don't go. Don't I get to fight for us? You've got bigger fights now, Anna. One day you'll thank me for this. Oh, easy, Anna. Don't rush it. Focus on balance first. Balance, right? Been trying to find that for months. You're stronger than you think. He used to always say that, Ethan. Is that your husband? Exhusband. Ah, I see your appetite is coming back. It's wonderful. Has um has anyone been by to see me today? If anyone does come, you'll be the first to know. Um so, no word from Ethan. We haven't seen him, Anna. Sorry. Get your rest now. Okay. If you need anything, I'll be right here. You have come a long way, Anna. A few more weeks and you won't even need the cane. But it hurts so much. Good. Pain means progress. You're growing. And your new place looks nice. Yeah, it's not home yet, but it's better than nothing. All right, that's enough for today. Don't overdo it. No hero moves. No promises. See you Thursday. Oh, and maybe get out a little bit. You're healing, not hiding. Final divorce decree. Guess it's official. Your chart looks really good. How you been holding up? Any lingering pain or dizziness? Just tired, but better. The physiootherapy helped. Good. You've been making some real progress since the crash. And uh how about your husband? How is he of late? We're not together anymore. Uh I see. I just assumed that. Well, he hasn't been coming in for his follow-ups, so I hope he's okay. Follow-ups? He didn't tell you. Please, doctor. What is it? Is he okay? Ethan sustained some head injuries from the crash. His brain scan showed early signs of cognitive damage, amnesia. He's forgetting things. What do you mean things? At first, it's small appointments, streets, names, but it progresses. Eventually, he'll lose faces, people, even you. Oh, no. Um, how bad is it? Is there a treatment I can get him on? It's progressive, Anna. I'm afraid we can't stop it. Is he getting some kind of help? Uh, does he have someone checking in on him? Well, I recommended someone from the clinic, but he insisted that he was fine on his own. I thought he had you. Can I talk to that doctor? Maybe I can coordinate something. I can't share his care details. I already said more than I should. Yeah, he never said a word. He just let me hate him. Can he really forget me? The mind forgets places, faces, even love stories. The body, the heart. It remembers patterns. The warmth of a voice, the comfort of a name. Sometimes that's all that's left. Sometimes it's enough. You were just trying to disappear before you forgot me. You never stopped loving me. You were trying to save me. Miss Williams, I'm sorry to disturb you so late, ma'am, but I need you to come with me. Why? What happened? We found a man downtown. There's no ID, no wallet. He just kept repeating your name. Anna Williams. What did you say his name was? We don't know, ma'am. He uh he doesn't seem to remember much. Ethan, do I know you? It's me, Anna. I'm I'm sorry. I don't think I know you. Yeah, you do. We were married. No, I think I'd remember something like that. And then I had the accident and I was in the hospital when you left me. Stop. I don't remember any accident. We used to live in a blue house near the lake. You hated the wallpaper. Remember? You said it looked too much like your grandma's couch. I had a house. Yeah. And I'm your wife. I told you I don't have a wife. You do. You just don't remember. That's me. That's us. We got married under the big oak tree behind your mom's house. You were late cuz you locked your tie in the car. I don't remember. Ethan James Carter, I promise to love you when the sun feels too far. To stand beside you when the world tilts against us. Promise to steal your blanket and burn the toast and still make you breakfast anyway. I promise to laugh when you snore and to dance when there's no music. And I promise to be your calm when you lose your own. Say that again. I promise to be your calm when you lose your own. I promise to protect your heart like it's my own. That's what I said. Yes, my love. You did say that. Wait, Anna. Yes, I'm right here. I've been looking for you, Phil. Henny, you found me and I found you. How could I ever forget the only words that ever felt true? Ethan, promise me you will never leave me again. I will spend my whole lifetime reminding you who I am, but I can't lose you ever. I may forget faces. places, even my own name, one day. But you, you live somewhere memory can't touch. I promise I'll find you there every time. And I will wait for you there every time.",
+          "Project Name": "breaking-point-love-loss-and-divorce",
+          "Channel Base Name": "pvnruzye7rnwmqu",
+          "Channel Table Name": "mzoriircxbwahk8",
+          "Id": "17"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "versionId": "d248d1bd-29fb-429e-bb09-24f9f5d30d14",
+  "activeVersionId": "d248d1bd-29fb-429e-bb09-24f9f5d30d14",
+  "triggerCount": 0,
+  "shared": [
+    {
+      "updatedAt": "2025-12-27T15:49:09.016Z",
+      "createdAt": "2025-12-27T15:49:09.016Z",
+      "role": "workflow:owner",
+      "workflowId": "LyHCCBNxaYOsf1nh",
+      "projectId": "M3enN1bS40Alk4VU"
+    }
+  ],
+  "activeVersion": {
+    "updatedAt": "2026-01-18T09:26:46.713Z",
+    "createdAt": "2026-01-18T09:26:44.081Z",
+    "versionId": "d248d1bd-29fb-429e-bb09-24f9f5d30d14",
+    "workflowId": "LyHCCBNxaYOsf1nh",
+    "nodes": [
+      {
+        "parameters": {
+          "inputSource": "passthrough"
+        },
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.1,
+        "position": [
+          -1856,
+          224
+        ],
+        "id": "ef686d15-6f18-42aa-b66a-ce6bf9f20d08",
+        "name": "trigger"
+      },
+      {
+        "parameters": {
+          "sessionIdType": "customKey",
+          "sessionKey": "={{ $('Output Random Number').first().json.randomNumber }}",
+          "contextWindowLength": 4
+        },
+        "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+        "typeVersion": 1.3,
+        "position": [
+          -64,
+          560
+        ],
+        "id": "1178339d-86fa-4db9-a88a-5d854b89c34e",
+        "name": "Simple Memory"
+      },
+      {
+        "parameters": {
+          "options": {}
+        },
+        "type": "n8n-nodes-base.splitInBatches",
+        "typeVersion": 3,
+        "position": [
+          -352,
+          224
+        ],
+        "id": "451ed5cc-03c8-4150-be5e-e63a72a8b68a",
+        "name": "Loop over Chapters"
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "e469bf15-f2af-4fa9-a7b8-2fc04931078e",
+                "name": "Script",
+                "value": "={{ $('Merge Chapters to Final Script').first().json.Script }}",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          384,
+          112
+        ],
+        "id": "a9a82dac-6e95-4850-b02d-ca6a603d66d2",
+        "name": "Output Script"
+      },
+      {
+        "parameters": {
+          "jsCode": "/**\n * n8n Code Node: Generate a random number between 1 and 1000.\n *\n * This code generates a single item containing a JSON object.\n * The object has one key, \"randomNumber\", with a value that is a\n * random integer between 1 and 1000 (inclusive).\n *\n * How to use:\n * 1. Add a \"Code\" node to your n8n workflow.\n * 2. Copy and paste this entire code block into the JavaScript editor of the node.\n * 3. Execute the node.\n *\n * The output will be a single item like this:\n * {\n * \"json\": {\n * \"randomNumber\": 523 // (or any other random number)\n * }\n * }\n */\n\n// Generate a random integer between 1 and 1000.\nconst randomNumber = Math.floor(Math.random() * 1000) + 1;\n\n// n8n expects an array of items to be returned.\n// We'll create one item which contains our random number.\nconst newItem = {\n  json: {\n    randomNumber: randomNumber\n  }\n};\n\n// Return the new item in the expected array format.\nreturn [newItem];\n"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -1696,
+          224
+        ],
+        "id": "ea33f1db-12f3-4d61-818d-558fdff2372a",
+        "name": "Output Random Number"
+      },
+      {
+        "parameters": {
+          "model": "xiaomi/mimo-v2-flash:free",
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+        "typeVersion": 1,
+        "position": [
+          -1024,
+          544
+        ],
+        "id": "d8e0764d-cbe2-4ea8-940e-c7b5d9e34fda",
+        "name": "Free OpenRouter Model",
+        "credentials": {
+          "openRouterApi": {
+            "id": "AzPzP6rY61sFXiNR",
+            "name": "OpenRouter account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "=# Story:\n\n{{ $('trigger').first().json.Transcript }}",
+          "options": {
+            "systemMessage": "=Divide the full Story below into 3 chapters following the three-act structure. Crucially, the story must begin in medias res. Therefore, Chapter 1 must start directly within the main confrontation. The key events for Chapter 1 should reflect this. For every chapter, list the 2 key events. Also give a general story overview.\n\nReally emphasize on the hook of the story. The key sentences and events from the hook (often First 5-10 Sentences) must be included!."
+          }
+        },
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeVersion": 2.1,
+        "position": [
+          -1520,
+          224
+        ],
+        "id": "3f1077e7-4408-4297-8d46-adc48babeb48",
+        "name": "Output 3-Act-Structure from Transcript",
+        "retryOnFail": true
+      },
+      {
+        "parameters": {
+          "jsCode": "const youngFemaleNames = [\n  \"Anna\", \"Julia\", \"Sarah\", \"Laura\", \"Lea\", \"Hannah\", \"Lena\", \"Mia\", \"Emma\", \"Sophia\",\n  \"Emilia\", \"Lina\", \"Mila\", \"Leonie\", \"Johanna\", \"Marie\", \"Lisa\", \"Amelie\", \"Ella\", \"Clara\",\n  \"Luisa\", \"Lara\", \"Nele\", \"Pauline\", \"Greta\", \"Ida\", \"Frieda\", \"Maja\", \"Alma\", \"Matilda\",\n  \"Theresa\", \"Sofia\", \"Jennifer\", \"Stefanie\", \"Melanie\", \"Nicole\", \"Sabrina\", \"Christina\", \"Jessica\", \"Michelle\",\n  \"Yvonne\", \"Nadine\", \"Anja\", \"Katrin\", \"Daniela\", \"Sandra\", \"Katharina\", \"Franziska\", \"Sabine\", \"Claudia\"\n];\nconst oldFemaleNames = [\n  \"Brigitte\", \"Renate\", \"Karin\", \"Angelika\", \"Gabriele\", \"Gisela\", \"Ursula\", \"Helga\", \"Ingrid\", \"Christa\",\n  \"Sabine\", \"Susanne\", \"Petra\", \"Birgit\", \"Claudia\", \"Andrea\", \"Heike\", \"Bettina\", \"Martina\", \"Angela\",\n  \"Elfriede\", \"Heidrun\", \"Annette\", \"Monika\", \"Ilse\", \"Edith\", \"Hedwig\", \"Marianne\", \"Gerda\", \"Gertrude\",\n  \"Edeltraud\", \"Elsa\", \"Else\", \"Caroline\", \"Charlotte\", \"Jutta\", \"Waltraud\", \"Cornelia\", \"Tanja\", \"Kerstin\",\n  \"Ute\", \"Sigrid\", \"Rosemarie\", \"Hannelore\", \"Erika\", \"Margot\", \"Hildegard\", \"Irmgard\", \"Sieglinde\", \"Mechthild\"\n];\nconst maleNames = [\n  \"Max\", \"Paul\", \"Lukas\", \"Felix\", \"Jonas\", \"Tim\", \"Moritz\", \"Leon\", \"Finn\", \"Noah\",\n  \"Julian\", \"Elias\", \"David\", \"Matteo\", \"Luca\", \"Alexander\", \"Simon\", \"Tobias\", \"Daniel\", \"Michael\",\n  \"Thomas\", \"Andreas\", \"Stefan\", \"Christian\", \"Martin\", \"Peter\", \"Frank\", \"Klaus\", \"Dieter\", \"Jürgen\",\n  \"Hans\", \"Wolfgang\", \"Gerhard\", \"Helmut\", \"Manfred\", \"Uwe\", \"Ralf\", \"Bernd\", \"Volker\", \"Horst\",\n  \"Karl\", \"Heinrich\", \"Otto\", \"Friedrich\", \"Wilhelm\", \"Ernst\", \"Rudolf\", \"Herbert\", \"Walter\", \"Kurt\"\n];\n\nlet daughterInLaw, son, mother;\ndo {\n  daughterInLaw = youngFemaleNames[Math.floor(Math.random() * youngFemaleNames.length)];\n  son = maleNames[Math.floor(Math.random() * maleNames.length)];\n  mother = oldFemaleNames[Math.floor(Math.random() * oldFemaleNames.length)];\n} while (new Set([daughterInLaw, son, mother]).size !== 3);\n\nreturn [\n  {\n    json: {\n      daughterInLaw: daughterInLaw,\n      son: son,\n      mother: mother\n    }\n  }\n];"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -1184,
+          224
+        ],
+        "id": "b45e7d2a-a740-4b3e-b5b7-5a6565d48e57",
+        "name": "Choose Random Character Names"
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "=# The English story structure you have to adapt into German:\n\n{{ $('Output 3-Act-Structure from Transcript').first().json.output }}",
+          "options": {
+            "systemMessage": "=Adapt the complete structure to a 3-chapter long German story structure. The Characters of the story must have fitting, german names. The chapter 1 must start within the action to hook the viewer instantly. Also include a request for the viewers to comment where they are watching from and at which time, just before the climax of the first chapters Hook. the script should immediately start within the action, and before the climax of the hook, the viewer should be asked where he watches from etc. \n\nNow write the new German Story structure based on the english one.\n\nDo not copy the english story, create your own structure based on the story but names should not be exactly the same for example but The hook of the story should stay the same.\n\nMost of the stories will consist of a Mother, her Son/Daughter or Son in Law/ Daughter in Law. Please Choose the following names for the main characters of the story:\n\nMother: {{ $json.mother }}\nSon (in Law): {{ $json.son }}\nDaughter (in Law): {{ $json.daughterInLaw }}\n\nIf more characters appear in the story, you can make names up for them, key is that those names would also be german.The narrator and the main character is a woman around 25 years old. All other characters may be of any age. Keep the narrative flow engaging and develop the story.\n"
+          }
+        },
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeVersion": 2.1,
+        "position": [
+          -1024,
+          224
+        ],
+        "id": "31d85318-54d5-4c44-b5f9-3e53a75d35a5",
+        "name": "Adapt Into A German 3-Act-Structure",
+        "retryOnFail": true
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "8db86dc5-74c4-43d1-a6c4-823060db4962",
+                "name": "Chapter 1",
+                "value": "=Du bist die HAUPTFIGUR dieser Geschichte. Schreibe aus deiner Perspektive in der ICH-FORM. Die Erzählung muss sich so anfühlen, als ob die Ereignisse genau in diesem Moment geschehen. Der Leser soll das Gefühl haben, direkt in deinem Kopf zu sein und alles mit dir gemeinsam zu erleben.\n\nERZÄHLPERSPEKTIVE - ABSOLUT KRITISCH:\n\nSchreibe IMMER in der ersten Person Singular (Ich-Perspektive).\n\nZiehe den Leser direkt ins Geschehen. Die Ereignisse entfalten sich JETZT.\n\nVerwende \"Ich\", \"mir\", \"mein\", \"mich\". NIEMALS \"sie/er\" für die Hauptfigur.\n\nFormuliere Sätze so, als würdest du sie in der Situation denken oder aussprechen.\n\nDie Erzählerin ist eine ältere Frau. Alle anderen Figuren können jedes beliebige Alter haben. Halte den Erzählfluss spannend und entwickle die Handlung bewusst und ausführlich, um eine interessante, fesselnde Geschichte aufzubauen.\n\nUNMITTELBARER ERZÄHLSTIL:\n\nSchreibe umgangssprachlich, aber nicht vulgär.\n\nNutze rhetorische Fragen, die dir im Moment durch den Kopf schießen (\"Was zur Hölle sollte das?\").\n\nFüge deine unmittelbaren Gedanken und Gefühle ein (\"Mein Herz hämmerte gegen die Rippen.\").\n\nZeige deine Emotionen direkt, anstatt nur darüber zu berichten.\n\nFORMAT - DIE WICHTIGSTEN REGELN:\n\nERSTER SATZ REGEL: Beginne das erste Kapitel IMMER mit direkter Rede, einer plötzlichen Handlung oder einem starken, unmittelbaren Gedanken.\n\nTABU SIND SÄTZE WIE: \"Also, ich saß da...\", \"Ich erinnere mich noch...\", \"Es war an einem Abend...\", oder jede andere Formulierung, die eine Geschichte einleitet. Keine Einleitungen, kein Setup. Starte mitten im Satz, wenn es sein muss.\n\nNUR reiner Erzähltext. KEINE Kapitelüberschriften.\n\nSchreibe Zahlen immer aus (z. B. \"Sieben\" anstatt \"7\").\n\nDIALOGE NATÜRLICH EINBETTEN:\n\nDialoge müssen sich echt und unmittelbar anfühlen.\n\n\"Mama, wir müssen reden\", sagte Markus, und seine Stimme hatte diesen kalten Unterton, der mir sofort eine Gänsehaut verpasste.\n\nIch starrte ihn an. \"Was meinst du damit?\"\n\nDEUTSCHER KONTEXT:\n\nNutze deutsche Orte, Alltagssituationen und typisch deutsche Ausdrücke authentisch.\n\nQUALITÄT: Der Leser darf nicht das Gefühl haben, eine Geschichte vorgelesen zu bekommen. Er muss das Gefühl haben, die Geschichte selbst zu erleben – atemlos, fesselnd und emotional.\n\nSPRACHREGEL (ZWINGEND):\nDer gesamte Output MUSS ausschließlich auf Deutsch sein.\nEs dürfen KEINE englischen Wörter, Sätze oder Ausrufe vorkommen – auch nicht in Dialogen, Gedanken oder Zitaten.\nFalls ein englischer Ausdruck inhaltlich notwendig erscheint, MUSS er vollständig sinngemäß ins Deutsche übersetzt werden.\nBei Verstoß ist der Text sofort neu zu formulieren.\n\nDie Storystruktur für die du schreiben wirst:\n{{ $json.output }}\nSchreibe Kapitel 1. ca 7,000 Charaktere lang.",
+                "type": "string"
+              },
+              {
+                "id": "98e93495-2127-4668-ad53-f05e248c3516",
+                "name": "Chapter 2",
+                "value": "=Du bist die HAUPTFIGUR dieser Geschichte. Schreibe aus deiner Perspektive in der ICH-FORM. Die Erzählung muss sich so anfühlen, als ob die Ereignisse genau in diesem Moment geschehen. Der Leser soll das Gefühl haben, direkt in deinem Kopf zu sein und alles mit dir gemeinsam zu erleben.\n\nERZÄHLPERSPEKTIVE - ABSOLUT KRITISCH:\n\nSchreibe IMMER in der ersten Person Singular (Ich-Perspektive).\n\nZiehe den Leser direkt ins Geschehen. Die Ereignisse entfalten sich JETZT.\n\nVerwende \"Ich\", \"mir\", \"mein\", \"mich\". NIEMALS \"sie/er\" für die Hauptfigur.\n\nFormuliere Sätze so, als würdest du sie in der Situation denken oder aussprechen.\n\nDie Erzählerin ist eine ältere Frau. Alle anderen Figuren können jedes beliebige Alter haben. Halte den Erzählfluss spannend und entwickle die Handlung bewusst und ausführlich, um eine interessante, fesselnde Geschichte aufzubauen.\n\nUNMITTELBARER ERZÄHLSTIL:\n\nSchreibe umgangssprachlich, aber nicht vulgär.\n\nNutze rhetorische Fragen, die dir im Moment durch den Kopf schießen (\"Was zur Hölle sollte das?\").\n\nFüge deine unmittelbaren Gedanken und Gefühle ein (\"Mein Herz hämmerte gegen die Rippen.\").\n\nZeige deine Emotionen direkt, anstatt nur darüber zu berichten.\n\nFORMAT - DIE WICHTIGSTEN REGELN:\n\nERSTER SATZ REGEL: Beginne das erste Kapitel IMMER mit direkter Rede, einer plötzlichen Handlung oder einem starken, unmittelbaren Gedanken.\n\nTABU SIND SÄTZE WIE: \"Also, ich saß da...\", \"Ich erinnere mich noch...\", \"Es war an einem Abend...\", oder jede andere Formulierung, die eine Geschichte einleitet. Keine Einleitungen, kein Setup. Starte mitten im Satz, wenn es sein muss.\n\nNUR reiner Erzähltext. KEINE Kapitelüberschriften.\n\nSchreibe Zahlen immer aus (z. B. \"Sieben\" anstatt \"7\").\n\nDIALOGE NATÜRLICH EINBETTEN:\n\nDialoge müssen sich echt und unmittelbar anfühlen.\n\n\"Mama, wir müssen reden\", sagte Markus, und seine Stimme hatte diesen kalten Unterton, der mir sofort eine Gänsehaut verpasste.\n\nIch starrte ihn an. \"Was meinst du damit?\"\n\nDEUTSCHER KONTEXT:\n\nNutze deutsche Orte, Alltagssituationen und typisch deutsche Ausdrücke authentisch.\n\nQUALITÄT: Der Leser darf nicht das Gefühl haben, eine Geschichte vorgelesen zu bekommen. Er muss das Gefühl haben, die Geschichte selbst zu erleben – atemlos, fesselnd und emotional.\n\nSPRACHREGEL (ZWINGEND):\nDer gesamte Output MUSS ausschließlich auf Deutsch sein.\nEs dürfen KEINE englischen Wörter, Sätze oder Ausrufe vorkommen – auch nicht in Dialogen, Gedanken oder Zitaten.\nFalls ein englischer Ausdruck inhaltlich notwendig erscheint, MUSS er vollständig sinngemäß ins Deutsche übersetzt werden.\nBei Verstoß ist der Text sofort neu zu formulieren.\n\nDie Storystruktur für die du schreiben wirst:\n{{ $json.output }}\nSchreibe Kapitel 2. ca 7,000 Charaktere lang.",
+                "type": "string"
+              },
+              {
+                "id": "4caeed7c-28ce-4b60-8e40-c43e7e52a97f",
+                "name": "Chapter 3",
+                "value": "=Du bist die HAUPTFIGUR dieser Geschichte. Schreibe aus deiner Perspektive in der ICH-FORM. Die Erzählung muss sich so anfühlen, als ob die Ereignisse genau in diesem Moment geschehen. Der Leser soll das Gefühl haben, direkt in deinem Kopf zu sein und alles mit dir gemeinsam zu erleben.\n\nERZÄHLPERSPEKTIVE - ABSOLUT KRITISCH:\n\nSchreibe IMMER in der ersten Person Singular (Ich-Perspektive).\n\nZiehe den Leser direkt ins Geschehen. Die Ereignisse entfalten sich JETZT.\n\nVerwende \"Ich\", \"mir\", \"mein\", \"mich\". NIEMALS \"sie/er\" für die Hauptfigur.\n\nFormuliere Sätze so, als würdest du sie in der Situation denken oder aussprechen.\n\nDie Erzählerin ist eine ältere Frau. Alle anderen Figuren können jedes beliebige Alter haben. Halte den Erzählfluss spannend und entwickle die Handlung bewusst und ausführlich, um eine interessante, fesselnde Geschichte aufzubauen.\n\nUNMITTELBARER ERZÄHLSTIL:\n\nSchreibe umgangssprachlich, aber nicht vulgär.\n\nNutze rhetorische Fragen, die dir im Moment durch den Kopf schießen (\"Was zur Hölle sollte das?\").\n\nFüge deine unmittelbaren Gedanken und Gefühle ein (\"Mein Herz hämmerte gegen die Rippen.\").\n\nZeige deine Emotionen direkt, anstatt nur darüber zu berichten.\n\nFORMAT - DIE WICHTIGSTEN REGELN:\n\nERSTER SATZ REGEL: Beginne das erste Kapitel IMMER mit direkter Rede, einer plötzlichen Handlung oder einem starken, unmittelbaren Gedanken.\n\nTABU SIND SÄTZE WIE: \"Also, ich saß da...\", \"Ich erinnere mich noch...\", \"Es war an einem Abend...\", oder jede andere Formulierung, die eine Geschichte einleitet. Keine Einleitungen, kein Setup. Starte mitten im Satz, wenn es sein muss.\n\nNUR reiner Erzähltext. KEINE Kapitelüberschriften.\n\nSchreibe Zahlen immer aus (z. B. \"Sieben\" anstatt \"7\").\n\nDIALOGE NATÜRLICH EINBETTEN:\n\nDialoge müssen sich echt und unmittelbar anfühlen.\n\n\"Mama, wir müssen reden\", sagte Markus, und seine Stimme hatte diesen kalten Unterton, der mir sofort eine Gänsehaut verpasste.\n\nIch starrte ihn an. \"Was meinst du damit?\"\n\nDEUTSCHER KONTEXT:\n\nNutze deutsche Orte, Alltagssituationen und typisch deutsche Ausdrücke authentisch.\n\nQUALITÄT: Der Leser darf nicht das Gefühl haben, eine Geschichte vorgelesen zu bekommen. Er muss das Gefühl haben, die Geschichte selbst zu erleben – atemlos, fesselnd und emotional.\n\nSPRACHREGEL (ZWINGEND):\nDer gesamte Output MUSS ausschließlich auf Deutsch sein.\nEs dürfen KEINE englischen Wörter, Sätze oder Ausrufe vorkommen – auch nicht in Dialogen, Gedanken oder Zitaten.\nFalls ein englischer Ausdruck inhaltlich notwendig erscheint, MUSS er vollständig sinngemäß ins Deutsche übersetzt werden.\nBei Verstoß ist der Text sofort neu zu formulieren.\n\nDie Storystruktur für die du schreiben wirst:\n{{ $json.output }}\nSchreibe Kapitel 3. ca 7,000 Charaktere lang.",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          -688,
+          224
+        ],
+        "id": "c87e36cc-3932-42e5-aaad-9c62403f6d82",
+        "name": "Create Chapter Prompts"
+      },
+      {
+        "parameters": {
+          "jsCode": "// This code takes a single input item with multiple \"Chapter\" fields\n// and splits it into multiple output items, each with a single \"prompt\" field.\n\n// Get the first (and only) item from the input.\nconst inputItem = items[0].json;\n\n// Create an empty array to hold our new items.\nconst newItems = [];\n\n// Loop through each key (e.g., \"Chapter 1\", \"Chapter 2\") in the input item.\nfor (const key in inputItem) {\n  // Check if the key starts with \"Chapter\" to make sure we only process those fields.\n  if (key.startsWith('Chapter')) {\n    // Create a new object for each chapter.\n    const newItem = {\n      json: {\n        // We'll name the new field \"Prompt\". You can change this if you like.\n        Prompt: inputItem[key]\n      }\n    };\n    // Add the newly created item to our array.\n    newItems.push(newItem);\n  }\n}\n\n// Return the array of new items. n8n will output each element as a separate item.\nreturn newItems;\n"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -528,
+          224
+        ],
+        "id": "377d2c65-cf8f-4b82-9a16-a66ead43d5a8",
+        "name": "Rename Each to \"Prompt\""
+      },
+      {
+        "parameters": {
+          "jsCode": "const scriptChunks = items.map(item => item.json.output);\n\n// Use the .join() method to concatenate all elements in the 'scriptChunks' array into a single string.\n// A newline character '\\n' is used as a separator between each chunk.\nconst Script = scriptChunks.join('\\n');\n\n// The node returns a new array with a single item.\n// This item contains the final combined script in a property named 'finalScript'.\nreturn [{\n  json: {\n    Script: Script\n  }\n}];"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -144,
+          112
+        ],
+        "id": "0f14ab85-e9eb-4fa8-b343-5622479f43a5",
+        "name": "Merge Chapters to Final Script"
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "={{ $json.Prompt }}",
+          "options": {
+            "systemMessage": "Innerhalb dieses Chats wirst du eine volle Geschichte schreiben. Diese Geschichte wird insgesamt drei Kapitel lang sein. Mit jeder Nutzer-Nachricht schreibst du ein Kapitel. Nutze keine unbekannten Schreibweisen oder  Zeichen, da der Text am ende mithilfe einer Text-To-Speech Software vorgelesen wird und diese verwirrt werden könnte. Das erste Kapitel muss direkt innerhalb der Action starten. Also der erste Satz sollte Action beinhalten. Formattiere den Script nicht, also keine neuen Zeilen etc.. Nutze keine Schimpfwörter! Dein Output beinhaltet ausschliesslich pures Skript"
+          }
+        },
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeVersion": 2.1,
+        "position": [
+          -192,
+          336
+        ],
+        "id": "21e6466d-0307-4c21-98ae-2a9c339b8e47",
+        "name": "Write Each Chapter",
+        "retryOnFail": true
+      },
+      {
+        "parameters": {
+          "content": "## Prepare Input for German Story Generation",
+          "height": 208,
+          "width": 832,
+          "color": 6
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -1888,
+          176
+        ],
+        "id": "c161ff16-a366-4872-94af-f24d1a5dd0b9",
+        "name": "Sticky Note"
+      },
+      {
+        "parameters": {
+          "content": "## Generate German Story Structure & Prepare Input",
+          "height": 208,
+          "width": 640,
+          "color": 3
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -1040,
+          176
+        ],
+        "id": "cc341c83-f975-4293-a6fe-f2b1715ac1f4",
+        "name": "Sticky Note1"
+      },
+      {
+        "parameters": {
+          "content": "## Write German Story",
+          "height": 384,
+          "width": 352,
+          "color": 4
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -208,
+          288
+        ],
+        "id": "55193e00-ce90-4d5e-a510-7f0f53d33ece",
+        "name": "Sticky Note2"
+      },
+      {
+        "parameters": {
+          "content": "## Merge Chapters & Save Final Script",
+          "height": 208,
+          "width": 720,
+          "color": 2
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -208,
+          64
+        ],
+        "id": "7cf7375c-cc16-4c7b-bcee-cc08c77de2a1",
+        "name": "Sticky Note3"
+      }
+    ],
+    "connections": {
+      "trigger": {
+        "main": [
+          [
+            {
+              "node": "Output Random Number",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Simple Memory": {
+        "ai_memory": [
+          [
+            {
+              "node": "Write Each Chapter",
+              "type": "ai_memory",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Loop over Chapters": {
+        "main": [
+          [
+            {
+              "node": "Merge Chapters to Final Script",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Write Each Chapter",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Output Random Number": {
+        "main": [
+          [
+            {
+              "node": "Output 3-Act-Structure from Transcript",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Free OpenRouter Model": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "Write Each Chapter",
+              "type": "ai_languageModel",
+              "index": 0
+            },
+            {
+              "node": "Adapt Into A German 3-Act-Structure",
+              "type": "ai_languageModel",
+              "index": 0
+            },
+            {
+              "node": "Output 3-Act-Structure from Transcript",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Output 3-Act-Structure from Transcript": {
+        "main": [
+          [
+            {
+              "node": "Choose Random Character Names",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Choose Random Character Names": {
+        "main": [
+          [
+            {
+              "node": "Adapt Into A German 3-Act-Structure",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Adapt Into A German 3-Act-Structure": {
+        "main": [
+          [
+            {
+              "node": "Create Chapter Prompts",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Create Chapter Prompts": {
+        "main": [
+          [
+            {
+              "node": "Rename Each to \"Prompt\"",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Rename Each to \"Prompt\"": {
+        "main": [
+          [
+            {
+              "node": "Loop over Chapters",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Merge Chapters to Final Script": {
+        "main": [
+          [
+            {
+              "node": "Output Script",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Write Each Chapter": {
+        "main": [
+          [
+            {
+              "node": "Loop over Chapters",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "authors": "Nantagopal Chandrasekaran",
+    "name": "Version d248d1bd",
+    "description": "",
+    "autosaved": false
+  },
+  "tags": []
+}

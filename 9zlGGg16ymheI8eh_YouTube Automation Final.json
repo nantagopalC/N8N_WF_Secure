@@ -1,0 +1,406 @@
+{
+  "updatedAt": "2026-01-07T03:42:37.868Z",
+  "createdAt": "2026-01-07T03:42:37.868Z",
+  "id": "9zlGGg16ymheI8eh",
+  "name": "YouTube Automation Final",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        32,
+        208
+      ],
+      "id": "6cc72ad1-cf02-4e35-8318-237238b43f33",
+      "name": "When clicking ‘Test workflow’"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1744,
+        224
+      ],
+      "id": "85ef4529-83d3-4244-b8f6-28113ce153dd",
+      "name": "Wait 2s4",
+      "webhookId": "12916b1f-2e06-4d30-a9f2-071dcb90f9df"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "returnAll": true,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "1lDY5SiO5cuK2FQlgQmY65odde9raUQwt",
+            "mode": "list",
+            "cachedResultName": "SwiftHow",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/1lDY5SiO5cuK2FQlgQmY65odde9raUQwt"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        240,
+        208
+      ],
+      "id": "2eee3855-ed99-4288-985b-cc7cddf20b1e",
+      "name": "Google Drive5"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        704,
+        208
+      ],
+      "id": "0155160c-85f5-47db-979c-4c1dae70c526",
+      "name": "Loop Over Items4"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "GPT-4O"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=please help me write a keyword optimized description for this video: {{ $('Loop Over Items4').item.json.name }}\n\nKeep it extremely concise and only talk about the benefit of watching the video, and nothing else. use day to day language.\n\n\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        1120,
+        224
+      ],
+      "id": "449b3828-3159-4a05-ac88-c48e423f258f",
+      "name": "Description4"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "GPT-4O"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=please capitalize every first letter in this video title if they haven't been already. also fix any spelling errors and optimize the title for max click through rate: {{ $('Loop Over Items4').item.json.name }}\n\ndo not add any parenthesis, bracket, quotation marks or any syntax around the title.\n\nif the title doesn't sound like a searchable title, please correct it using common sense wording"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        1440,
+        224
+      ],
+      "id": "6e7063bd-b138-4414-845a-992f01a730ed",
+      "name": "Optimize Title4"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2080,
+        224
+      ],
+      "id": "38d24c59-bdcd-48e4-8e93-eecdd30e4851",
+      "name": "Wait 5s4",
+      "webhookId": "c69d7fa7-aea5-4a56-b545-68ebcbdf6257"
+    },
+    {
+      "parameters": {
+        "content": "## ADD YOUR GOOGLE DRIVE CREDENTIAL / FOLDER",
+        "height": 460,
+        "width": 660
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d0a5518d-a1c6-4229-a6d2-f9d2f06eaa34",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        464,
+        208
+      ],
+      "id": "4ca9dd7b-37d0-4c11-a96e-ea43d8a9de30",
+      "name": "Download4"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "videos have been uploaded",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        48
+      ],
+      "id": "8ade5cd5-bb08-4a06-b88a-f2ab124d86c7",
+      "name": "Telegram4",
+      "webhookId": "083abce5-8437-4d97-b8a9-610bb22cb740",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "upload",
+        "title": "={{ $json.name }}",
+        "regionCode": "US",
+        "categoryId": "26",
+        "options": {
+          "embeddable": true,
+          "notifySubscribers": false,
+          "privacyStatus": "private",
+          "publicStatsViewable": true
+        }
+      },
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        960,
+        224
+      ],
+      "id": "3a43fcc6-3a50-4da1-b76c-2f8b9a293697",
+      "name": "YouTube Upload"
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "update",
+        "videoId": "={{ $('YouTube Upload').item.json.uploadId }}",
+        "title": "={{ $json.message.content }}",
+        "regionCode": "US",
+        "categoryId": "26",
+        "updateFields": {
+          "defaultLanguage": "es-US",
+          "description": "={{ $('Description4').first().json.message.content }}",
+          "embeddable": true,
+          "notifySubscribers": false,
+          "privacyStatus": "private",
+          "publicStatsViewable": true
+        }
+      },
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        1904,
+        224
+      ],
+      "id": "607af6ff-5d2c-4249-96a8-3aac6af49a00",
+      "name": "YouTube Update"
+    },
+    {
+      "parameters": {
+        "content": "## ADD YOUR YOUTUBE CREDENTIAL, OPENAI API and Telegram API",
+        "height": 460,
+        "width": 920
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        800,
+        0
+      ],
+      "id": "9a809843-d84d-410d-a649-0c22986ca7c0",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "## WAIT NODE HELPS SLOW DOWN API CALL SO YOU DON'T RUN INTO AN ERROR IF UPLOADING WAY TOO MUCH / TOO WAY FAST",
+        "height": 460,
+        "width": 540
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1728,
+        0
+      ],
+      "id": "7138b819-b204-4e30-8210-80a411521222",
+      "name": "Sticky Note6"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Test workflow’": {
+      "main": [
+        [
+          {
+            "node": "Google Drive5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 2s4": {
+      "main": [
+        [
+          {
+            "node": "YouTube Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive5": {
+      "main": [
+        [
+          {
+            "node": "Download4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items4": {
+      "main": [
+        [
+          {
+            "node": "Telegram4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "YouTube Upload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Description4": {
+      "main": [
+        [
+          {
+            "node": "Optimize Title4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Optimize Title4": {
+      "main": [
+        [
+          {
+            "node": "Wait 2s4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 5s4": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download4": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "YouTube Upload": {
+      "main": [
+        [
+          {
+            "node": "Description4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "YouTube Update": {
+      "main": [
+        [
+          {
+            "node": "Wait 5s4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": {},
+  "versionId": "e7bd9993-4da2-46eb-9cb8-8c04f8955be0",
+  "activeVersionId": null,
+  "triggerCount": 0,
+  "shared": [
+    {
+      "updatedAt": "2026-01-07T03:42:37.868Z",
+      "createdAt": "2026-01-07T03:42:37.868Z",
+      "role": "workflow:owner",
+      "workflowId": "9zlGGg16ymheI8eh",
+      "projectId": "M3enN1bS40Alk4VU"
+    }
+  ],
+  "activeVersion": null,
+  "tags": []
+}

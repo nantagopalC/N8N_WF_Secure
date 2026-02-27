@@ -1,0 +1,826 @@
+{
+  "updatedAt": "2026-01-04T12:54:42.672Z",
+  "createdAt": "2025-12-28T15:51:35.425Z",
+  "id": "sfRyhHWhBrCqX2z5",
+  "name": "Voice Chunk Workflow",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -880,
+        112
+      ],
+      "id": "a1ab2b8c-53f0-4d33-9ef5-d5f5cbca1c47",
+      "name": "trigger"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://genaipro.vn/api/v1/labs/task",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"input\": {{ JSON.stringify($json['Chunk Script']) }},\n  \"voice_id\": \"uvysWDLbKpA4XvpD3GI6\",\n  \"model_id\": \"eleven_multilingual_v2\",\n  \"style\": 0.4,\n  \"speed\": 0.95,\n  \"use_speaker_boost\": true,\n  \"similarity\": 0.6,\n  \"stability\": 0.7\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -640,
+        112
+      ],
+      "id": "07f13a0b-92ff-42e5-a217-1550bbfefbfd",
+      "name": "Generate Voiceover w/ \"GenAIPro.vn\""
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -416,
+        112
+      ],
+      "id": "f959c414-8337-4527-80a8-c8bd57b2c13f",
+      "name": "Wait 30 Sec",
+      "webhookId": "81ad450a-324f-425c-8157-ee418d12dcd5"
+    },
+    {
+      "parameters": {
+        "url": "=https://genaipro.vn/api/v1/labs/task/{{ $('Generate Voiceover w/ \"GenAIPro.vn\"').first().json.task_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -208,
+        112
+      ],
+      "id": "2d39b322-7f4c-4a2f-8cf4-284a08d823e6",
+      "name": "Check Status",
+      "retryOnFail": false,
+      "waitBetweenTries": 5000,
+      "maxTries": 5,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "completed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "ffc3f619-25eb-4189-b8eb-a1f3f26ff507"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "completed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2a5d39eb-e4b2-4ca2-9dea-af7f856e2603",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "processing",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "processing"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        544,
+        176
+      ],
+      "id": "519b4652-4f03-4315-a78a-4f88bc75c6f4",
+      "name": "Finished? -> Download / Processing? -> Wait"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.result }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        816,
+        96
+      ],
+      "id": "74e2dcd5-abf3-4137-b982-aa4db5c6e95d",
+      "name": "Download Voiceover Chunk"
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "bucketName": "={{ $('trigger').first().json['Storage Bucket'] }}",
+        "fileName": "={{ $('trigger').first().json['Videos Folder Path'] }}/{{ $('trigger').first().json['Project Name'] }}-{{ $('trigger').first().json['VideoId'] }}/voiceover/audio-chunk-{{ $('trigger').first().json['Chunk Number'] }}.mp3",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.s3",
+      "typeVersion": 1,
+      "position": [
+        1024,
+        96
+      ],
+      "id": "174b549e-693a-4718-bb40-122df14337cb",
+      "name": "Upload Chunk to Project",
+      "credentials": {
+        "s3": {
+          "id": "Y6VNSCdFMLPaZDcm",
+          "name": "S3 account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Generate Voiceover Chunk",
+        "height": 464,
+        "width": 1792,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1040,
+        48
+      ],
+      "id": "fb25a3a1-3e3a-4d4a-8fd8-39221e67498d",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Upload Chunk to Project",
+        "height": 208,
+        "width": 624,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        768,
+        48
+      ],
+      "id": "4bb84233-9340-4899-a02e-d893fa66ff36",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "authentication": "nocoDbApiToken",
+        "operation": "update",
+        "projectId": "={{ $('trigger').first().json['Channel Base Name'] }}",
+        "table": "={{ $('trigger').first().json['Worker Table Name'] }}",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldName": "=Id",
+              "fieldValue": "={{ $('trigger').first().json.Id }}"
+            },
+            {
+              "fieldName": "Worker Status",
+              "fieldValue": "Ready"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.nocoDb",
+      "typeVersion": 3,
+      "position": [
+        1232,
+        96
+      ],
+      "id": "3f443cd2-df0a-4389-ab44-75927ff65229",
+      "name": "Change Worker Status to \"Ready\"",
+      "credentials": {
+        "nocoDbApiToken": {
+          "id": "WmN6hkn9R0ppwpbH",
+          "name": "NocoDB Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        64,
+        176
+      ],
+      "id": "b1c5bd67-f675-4042-925e-20d9cdb52e0f",
+      "name": "Wait 30 Sec - 2",
+      "webhookId": "81ad450a-324f-425c-8157-ee418d12dcd5"
+    }
+  ],
+  "connections": {
+    "trigger": {
+      "main": [
+        [
+          {
+            "node": "Generate Voiceover w/ \"GenAIPro.vn\"",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Voiceover w/ \"GenAIPro.vn\"": {
+      "main": [
+        [
+          {
+            "node": "Wait 30 Sec",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 30 Sec": {
+      "main": [
+        [
+          {
+            "node": "Check Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Status": {
+      "main": [
+        [
+          {
+            "node": "Finished? -> Download / Processing? -> Wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 30 Sec - 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finished? -> Download / Processing? -> Wait": {
+      "main": [
+        [
+          {
+            "node": "Download Voiceover Chunk",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 30 Sec",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Voiceover Chunk": {
+      "main": [
+        [
+          {
+            "node": "Upload Chunk to Project",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Chunk to Project": {
+      "main": [
+        [
+          {
+            "node": "Change Worker Status to \"Ready\"",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 30 Sec - 2": {
+      "main": [
+        [
+          {
+            "node": "Check Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {
+    "trigger": [
+      {
+        "json": {
+          "Chunk Number": "5",
+          "Chunk Script": "Ein Gefühl von Wärme, nicht von Angst, breitete sich in meiner Brust aus. Es war das Gefühl, wenn die Dinge ernst wurden. Wenn der Moment kam, zu zeigen, wer wirklich wer war. Ich hatte Liegestützen gemacht, als dieser Kerl noch nicht mal wusste, wie man sich die Schuhe zubindet. Ich hatte Liegestützen auf dem Dach eines fahrenden LKW gemacht. Ich hatte sie gemacht, während über mir Granaten explodierten.\n\n„Stärke hat viele Gesichter“, sagte ich leise, aber meine Stimme trug durch die plötzlich verstummte Menge. „Und ich kenne den Unterschied zwischen ‚Schein-Muskeln‘... und echten Muskeln, die auf die Probe gestellt wurden und wahrhaftig sind.“\n\nIch zog meine Lederhandschuhe aus und warf sie auf den Tisch neben mir. Ein schallendes Klatschen, als das Leder auf das nasse Holz traf. Dann kniete ich mich hin, ohne ein Wort weiter zu verlieren. Ich streckte meine Beine aus, die Füße fest auf dem schmierigen Boden verankert. Ich nahm die Position ein, kannte den Rhythmus sofort. Meine Arme waren gerade, mein Körper bildete eine perfekte Linie von den Fersen bis zum Kopf. Ich sah Karl an. Sein Grinsen war verschwunden, ersetzt durch eine scharfe Linie zwischen den Augenbrauen.\n\n„Fang an“, befahl ich.\n\nEr ging in die Hocke, etwas unsicher, von der plötzlichen Entschlossenheit meinerseits überrascht. Dann begann er. ",
+          "Id": "3",
+          "Worker Table Name": "m1x92dqh5ry5xnn",
+          "Channel Base Name": "pvnruzye7rnwmqu",
+          "Storage Bucket": "youtube-assets-storage-bucket",
+          "Videos Folder Path": "German/RememberAndForgive/path",
+          "Project Name": "military-escort-or-bust"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "versionId": "e86cae47-0b1a-46d8-952e-ca6195fc0b39",
+  "activeVersionId": "e86cae47-0b1a-46d8-952e-ca6195fc0b39",
+  "triggerCount": 0,
+  "shared": [
+    {
+      "updatedAt": "2025-12-28T15:51:35.425Z",
+      "createdAt": "2025-12-28T15:51:35.425Z",
+      "role": "workflow:owner",
+      "workflowId": "sfRyhHWhBrCqX2z5",
+      "projectId": "M3enN1bS40Alk4VU"
+    }
+  ],
+  "activeVersion": {
+    "updatedAt": "2026-01-04T12:54:51.613Z",
+    "createdAt": "2026-01-04T12:54:42.674Z",
+    "versionId": "e86cae47-0b1a-46d8-952e-ca6195fc0b39",
+    "workflowId": "sfRyhHWhBrCqX2z5",
+    "nodes": [
+      {
+        "parameters": {
+          "inputSource": "passthrough"
+        },
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.1,
+        "position": [
+          -880,
+          112
+        ],
+        "id": "a1ab2b8c-53f0-4d33-9ef5-d5f5cbca1c47",
+        "name": "trigger"
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "https://genaipro.vn/api/v1/labs/task",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Authorization",
+                "value": "Bearer YOUR_TOKEN"
+              },
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={\n  \"input\": {{ JSON.stringify($json['Chunk Script']) }},\n  \"voice_id\": \"uvysWDLbKpA4XvpD3GI6\",\n  \"model_id\": \"eleven_multilingual_v2\",\n  \"style\": 0.4,\n  \"speed\": 0.95,\n  \"use_speaker_boost\": true,\n  \"similarity\": 0.6,\n  \"stability\": 0.7\n}",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          -640,
+          112
+        ],
+        "id": "07f13a0b-92ff-42e5-a217-1550bbfefbfd",
+        "name": "Generate Voiceover w/ \"GenAIPro.vn\""
+      },
+      {
+        "parameters": {
+          "amount": 30
+        },
+        "type": "n8n-nodes-base.wait",
+        "typeVersion": 1.1,
+        "position": [
+          -416,
+          112
+        ],
+        "id": "f959c414-8337-4527-80a8-c8bd57b2c13f",
+        "name": "Wait 30 Sec",
+        "webhookId": "81ad450a-324f-425c-8157-ee418d12dcd5"
+      },
+      {
+        "parameters": {
+          "url": "=https://genaipro.vn/api/v1/labs/task/{{ $('Generate Voiceover w/ \"GenAIPro.vn\"').first().json.task_id }}",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Authorization",
+                "value": "Bearer YOUR_TOKEN"
+              },
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          -208,
+          112
+        ],
+        "id": "2d39b322-7f4c-4a2f-8cf4-284a08d823e6",
+        "name": "Check Status",
+        "retryOnFail": false,
+        "waitBetweenTries": 5000,
+        "maxTries": 5,
+        "onError": "continueErrorOutput"
+      },
+      {
+        "parameters": {
+          "rules": {
+            "values": [
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.status }}",
+                      "rightValue": "completed",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      },
+                      "id": "ffc3f619-25eb-4189-b8eb-a1f3f26ff507"
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "completed"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "2a5d39eb-e4b2-4ca2-9dea-af7f856e2603",
+                      "leftValue": "={{ $json.status }}",
+                      "rightValue": "processing",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals",
+                        "name": "filter.operator.equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "processing"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3.2,
+        "position": [
+          544,
+          176
+        ],
+        "id": "519b4652-4f03-4315-a78a-4f88bc75c6f4",
+        "name": "Finished? -> Download / Processing? -> Wait"
+      },
+      {
+        "parameters": {
+          "url": "={{ $json.result }}",
+          "options": {
+            "response": {
+              "response": {
+                "responseFormat": "file"
+              }
+            }
+          }
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          816,
+          96
+        ],
+        "id": "74e2dcd5-abf3-4137-b982-aa4db5c6e95d",
+        "name": "Download Voiceover Chunk"
+      },
+      {
+        "parameters": {
+          "operation": "upload",
+          "bucketName": "={{ $('trigger').first().json['Storage Bucket'] }}",
+          "fileName": "={{ $('trigger').first().json['Videos Folder Path'] }}/{{ $('trigger').first().json['Project Name'] }}-{{ $('trigger').first().json['VideoId'] }}/voiceover/audio-chunk-{{ $('trigger').first().json['Chunk Number'] }}.mp3",
+          "additionalFields": {}
+        },
+        "type": "n8n-nodes-base.s3",
+        "typeVersion": 1,
+        "position": [
+          1024,
+          96
+        ],
+        "id": "174b549e-693a-4718-bb40-122df14337cb",
+        "name": "Upload Chunk to Project",
+        "credentials": {
+          "s3": {
+            "id": "Y6VNSCdFMLPaZDcm",
+            "name": "S3 account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "content": "## Generate Voiceover Chunk",
+          "height": 464,
+          "width": 1792,
+          "color": 6
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -1040,
+          48
+        ],
+        "id": "fb25a3a1-3e3a-4d4a-8fd8-39221e67498d",
+        "name": "Sticky Note"
+      },
+      {
+        "parameters": {
+          "content": "## Upload Chunk to Project",
+          "height": 208,
+          "width": 624,
+          "color": 3
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          768,
+          48
+        ],
+        "id": "4bb84233-9340-4899-a02e-d893fa66ff36",
+        "name": "Sticky Note1"
+      },
+      {
+        "parameters": {
+          "authentication": "nocoDbApiToken",
+          "operation": "update",
+          "projectId": "={{ $('trigger').first().json['Channel Base Name'] }}",
+          "table": "={{ $('trigger').first().json['Worker Table Name'] }}",
+          "fieldsUi": {
+            "fieldValues": [
+              {
+                "fieldName": "=Id",
+                "fieldValue": "={{ $('trigger').first().json.Id }}"
+              },
+              {
+                "fieldName": "Worker Status",
+                "fieldValue": "Ready"
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.nocoDb",
+        "typeVersion": 3,
+        "position": [
+          1232,
+          96
+        ],
+        "id": "3f443cd2-df0a-4389-ab44-75927ff65229",
+        "name": "Change Worker Status to \"Ready\"",
+        "credentials": {
+          "nocoDbApiToken": {
+            "id": "WmN6hkn9R0ppwpbH",
+            "name": "NocoDB Token account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "amount": 30
+        },
+        "type": "n8n-nodes-base.wait",
+        "typeVersion": 1.1,
+        "position": [
+          64,
+          176
+        ],
+        "id": "b1c5bd67-f675-4042-925e-20d9cdb52e0f",
+        "name": "Wait 30 Sec - 2",
+        "webhookId": "81ad450a-324f-425c-8157-ee418d12dcd5"
+      }
+    ],
+    "connections": {
+      "trigger": {
+        "main": [
+          [
+            {
+              "node": "Generate Voiceover w/ \"GenAIPro.vn\"",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Generate Voiceover w/ \"GenAIPro.vn\"": {
+        "main": [
+          [
+            {
+              "node": "Wait 30 Sec",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Wait 30 Sec": {
+        "main": [
+          [
+            {
+              "node": "Check Status",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Check Status": {
+        "main": [
+          [
+            {
+              "node": "Finished? -> Download / Processing? -> Wait",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Wait 30 Sec - 2",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Finished? -> Download / Processing? -> Wait": {
+        "main": [
+          [
+            {
+              "node": "Download Voiceover Chunk",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Wait 30 Sec",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Download Voiceover Chunk": {
+        "main": [
+          [
+            {
+              "node": "Upload Chunk to Project",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Upload Chunk to Project": {
+        "main": [
+          [
+            {
+              "node": "Change Worker Status to \"Ready\"",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Wait 30 Sec - 2": {
+        "main": [
+          [
+            {
+              "node": "Check Status",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "authors": "Nantagopal Chandrasekaran",
+    "name": "Version e86cae47",
+    "description": "",
+    "autosaved": false
+  },
+  "tags": []
+}

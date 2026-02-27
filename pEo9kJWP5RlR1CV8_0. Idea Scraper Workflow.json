@@ -1,0 +1,2012 @@
+{
+  "updatedAt": "2026-01-14T13:02:16.596Z",
+  "createdAt": "2025-12-26T12:59:19.755Z",
+  "id": "pEo9kJWP5RlR1CV8",
+  "name": "0. Idea Scraper Workflow",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -800,
+        1008
+      ],
+      "id": "46520d63-3df2-4fc2-a071-af9673b89c8a",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 12
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1376,
+        1248
+      ],
+      "id": "f0fbea4c-0745-45d0-abd7-86a99042335e",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        -576,
+        320
+      ],
+      "id": "39b4c7f7-e0cb-4101-a0d2-4adc806ca12d",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        288,
+        304
+      ],
+      "id": "efb0452c-8e18-4527-8884-4d8d7bfd6de9",
+      "name": "Aggregate1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1376,
+        832
+      ],
+      "id": "428e2145-aeeb-474c-bf86-70a40dd316db",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "https://n8n.nantagopal.cfd/webhook/bde9cf17-a83b-4eed-86f5-3177313910e2111454754",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        208
+      ],
+      "id": "f07c45d7-776c-405a-bc65-8500da9e92ba",
+      "name": "Start Video Production",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "dQnI5FsPIdIgWCFt",
+          "name": "Webhook n8n"
+        },
+        "httpHeaderAuth": {
+          "id": "j6LfxzbKyy9EEweB",
+          "name": "Internal Webook Auth"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1008,
+        208
+      ],
+      "id": "eb39ee92-5f8c-4b97-aa33-0aa3ebc2499a",
+      "name": "1 Item"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        704,
+        224
+      ],
+      "id": "2184c8b7-9c43-476d-9b0a-8c5b8670edd0",
+      "name": "Loop Through Viral Urls"
+    },
+    {
+      "parameters": {
+        "authentication": "nocoDbApiToken",
+        "operation": "update",
+        "projectId": "=pvnruzye7rnwmqu",
+        "table": "=mzoriircxbwahk8",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldName": "Id",
+              "fieldValue": "={{ $json.Id }}"
+            },
+            {
+              "fieldName": "Source Video URL",
+              "fieldValue": "={{ $json.url }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.nocoDb",
+      "typeVersion": 3,
+      "position": [
+        864,
+        288
+      ],
+      "id": "96b8cb8b-aad2-481b-85b2-5c636d22ee71",
+      "name": "Add Viral URLS to Sheet",
+      "credentials": {
+        "nocoDbApiToken": {
+          "id": "WmN6hkn9R0ppwpbH",
+          "name": "NocoDB Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        544,
+        16
+      ],
+      "id": "13a0605e-b4d9-49c8-b9fc-e0863e282194",
+      "name": "Merge Each URL with Row ID"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Run Once for All Items - filters videos and outputs only URLs\nconst NOW = new Date(); // current execution time\n\nfunction hoursSince(dateIso) {\n  const d = new Date(dateIso);\n  if (isNaN(d.getTime())) return Infinity; // invalid date won't pass time-based rule\n  return (NOW - d) / 36e5; // ms to hours\n}\n\nfunction passes(video) {\n  const views = Number(video?.views ?? 0);\n  const ageH = hoursSince(video?.published);\n  // New filter: exclude videos older than 48 hours (2 days)\n  if (ageH > 144) return false;\n  // Rule A: any age (within 48h), strictly more than 9,000 total views\n  if (views > 2000) return true;\n  // Rule B: otherwise, at least 4,000 views within first 8 hours\n  if (views >= 1000 && ageH <= 12) return true;\n  return false;\n}\n\n// Get the data array from the first item\nconst input = items[0].json ?? items[0];\nconst data = Array.isArray(input.data) ? input.data : [];\n\n// Filter and map to URLs in one step\nconst filtered = data.filter(passes);\n\nreturn filtered.map(video => {\n  return {\n    json: {\n      url: video.url\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -352,
+        320
+      ],
+      "id": "bca52fba-1574-4e6f-a9f1-19189637a4bc",
+      "name": "Filter for Viral Videos"
+    },
+    {
+      "parameters": {
+        "authentication": "nocoDbApiToken",
+        "operation": "getAll",
+        "projectId": "=pvnruzye7rnwmqu",
+        "table": "=mzoriircxbwahk8",
+        "returnAll": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.nocoDb",
+      "typeVersion": 3,
+      "position": [
+        -416,
+        144
+      ],
+      "id": "758d9b2c-aa14-40ac-a12d-03c8bbf6f6d8",
+      "name": "Get All Rows from Channel Sheet",
+      "credentials": {
+        "nocoDbApiToken": {
+          "id": "WmN6hkn9R0ppwpbH",
+          "name": "NocoDB Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "['Source Video URL']",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        144
+      ],
+      "id": "2933ac10-b45e-4115-bd83-5ca1691a6a03",
+      "name": "Only Output YT Links"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3b49d242-91ea-4b66-8830-2094894f96bd",
+              "leftValue": "={{ $json['[\\'Source Video URL\\']'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        -32,
+        144
+      ],
+      "id": "83338eba-a956-4ab0-928f-891fb0578716",
+      "name": "Remove Empty Fields"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        128,
+        304
+      ],
+      "id": "6edf7cb2-74e3-4a0d-bc9c-a78ff7550405",
+      "name": "Merge Viral & Existing YT Links"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Access the input data from the first item\nconst inputData = items[0].json.data;\n\n// Collect existing YT links into a Set for quick lookup and uniqueness\nconst existingLinks = new Set();\nconst newUrls = [];\n\n// Iterate through the data array to separate existing and new URLs\nfor (const obj of inputData) {\n  if (obj[\"['Source Video URL']\"]) {\n    existingLinks.add(obj[\"['Source Video URL']\"]);\n  } else if (obj.url) {\n    newUrls.push(obj.url);\n  }\n}\n\n// Filter new URLs to remove those that exist in the database links,\n// then use a Set to deduplicate any remaining doubles among new URLs\nconst filteredUniqueNew = new Set(newUrls.filter(url => !existingLinks.has(url)));\n\n// Return the filtered unique new URLs as an array of items\nreturn [...filteredUniqueNew].map(url => ({ json: { url } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        432,
+        304
+      ],
+      "id": "02d57a03-7702-4295-a3b2-9b1fc857845c",
+      "name": "Only Output Viral, Unique Videos"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ab8f5bc3-9cf0-403e-9bdb-15bc81b168a7",
+              "name": "@LoveBusterTv",
+              "value": "UChuBCbEuJM7YR58_90e4uXw",
+              "type": "string"
+            },
+            {
+              "id": "5daed8dc-1ac0-400a-b838-1e6f40963443",
+              "name": "@DharMannBonus",
+              "value": "UC_J_2HxLExDed9fITZTUDXQ",
+              "type": "string"
+            },
+            {
+              "id": "ca89230b-30a4-4d0a-b2c5-c37e709fddae",
+              "name": "@Illumeably",
+              "value": "UCwKOXA_I80OH095LdLBDXsA",
+              "type": "string"
+            },
+            {
+              "id": "10659f54-d73d-407a-9b0f-165c8338af49",
+              "name": "@EnglishMediumStories",
+              "value": "UCdu0KTR8pzVXPvg4lrHQymw",
+              "type": "string"
+            },
+            {
+              "id": "40026292-c7ef-40d2-80f9-c1901b99e9fd",
+              "name": "@englishstoryland786",
+              "value": "UC3VyCZfDxVxNwbQIvnovoXA",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1200,
+        1008
+      ],
+      "id": "c4031fdb-21f3-4b51-8212-7e955e164a95",
+      "name": "Viral Revenge Channels"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the input object (first item)\nconst inputObj = items[0].json;\n\n// Extract all channel IDs (values) and create separate items\nconst channelIds = Object.values(inputObj);\n\nreturn channelIds.map(channelId => {\n  return {\n    json: {\n      \"channel-id\": channelId\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1008,
+        1008
+      ],
+      "id": "89da6f17-d6a3-4c24-93b8-ed9e50be669d",
+      "name": "Fix Format"
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/youtube/v3/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "channelId",
+              "value": "={{ $('Loop Over Items').item.json['channel-id'] }}"
+            },
+            {
+              "name": "key",
+              "value": "AIzaSyBL_cyfI08fxRJr4mXrAWxogV7kLOaenas"
+            },
+            {
+              "name": "part",
+              "value": "snippet"
+            },
+            {
+              "name": "order",
+              "value": "date"
+            },
+            {
+              "name": "maxResults",
+              "value": "15"
+            },
+            {
+              "name": "type",
+              "value": "video"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -288,
+        544
+      ],
+      "id": "e7095906-b4c8-4dbe-bcaf-7d37a223a7b8",
+      "name": "Get Latest Upload Data"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        592,
+        1008
+      ],
+      "id": "cf4fc6fa-c8a4-477e-b873-10c2cafea960",
+      "name": "Wait 5s",
+      "webhookId": "53a9a794-a37a-44ed-b301-87014d867adf"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "392830aa-ab4c-48bd-bcdb-a5368244317f",
+              "leftValue": "={{ $json['Source Video URL'] }}",
+              "rightValue": "Queued",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        -112,
+        0
+      ],
+      "id": "f813a9d7-33e4-401f-933e-e59214e79035",
+      "name": "Get Empty Fields",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "content": "## Scrape Channel Uploads",
+        "height": 1040,
+        "width": 2208,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1408,
+        528
+      ],
+      "id": "e8258e7d-46d9-4e39-9fff-65367ad053ba",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Filter for Viral & Unique YT-Urls",
+        "height": 384,
+        "width": 1216,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -592,
+        96
+      ],
+      "id": "4b79d809-2cb1-4b20-8224-4f64a830f6c3",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Add Viral Videos to Sheet",
+        "height": 304,
+        "width": 720,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        176
+      ],
+      "id": "37a8099d-98d0-43b6-9726-3152192b4dba",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        128,
+        544
+      ],
+      "id": "5e067bc6-869e-4202-9325-d198df1ebaf0",
+      "name": "Loop Over Items1"
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/youtube/v3/videos",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "id",
+              "value": "={{ $json.videoId }}"
+            },
+            {
+              "name": "key",
+              "value": "AIzaSyBL_cyfI08fxRJr4mXrAWxogV7kLOaenas"
+            },
+            {
+              "name": "part",
+              "value": "statistics"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        768
+      ],
+      "id": "cc8fdeaf-e73b-4085-8d63-02395165d41e",
+      "name": "YouTube Video Stats (Views)"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Input: YouTube Data API search.list response\nconst apiItems = items[0].json.items || [];\n\n// Extract & map to SAME format as old RSS code\n// PLUS: include videoId explicitly\nconst extractedVideos = apiItems.map(item => {\n  const videoId = item.id?.videoId || '';\n\n  return {\n    videoId: videoId, // ✅ added for later enrichment\n    url: videoId\n      ? `https://www.youtube.com/watch?v=${videoId}`\n      : '',\n    title: item.snippet?.title || '',\n    views: 0, // Not available in search API\n    published: item.snippet?.publishedAt || ''\n  };\n});\n\n// Sort by published date (newest first)\nextractedVideos.sort(\n  (a, b) => new Date(b.published) - new Date(a.published)\n);\n\n// Output as n8n-compatible array (one item per video)\nreturn extractedVideos.map(video => ({ json: video }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        544
+      ],
+      "id": "388bfd19-0dfe-4412-a30b-a6ee40a0fdc1",
+      "name": "Video Data without statistics"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1️⃣ Current stats item (this loop iteration)\nconst statsItems = items[0].json.items || [];\n\n// Extract videoId from stats response\nconst statsVideoId = statsItems.length > 0 ? statsItems[0].id : null;\n\n// 2️⃣ Find the matching base video by videoId\nconst baseVideo = $items(\"Video Data without statistics\")\n  .map(i => i.json)\n  .find(v => v.videoId === statsVideoId);\n\nif (!baseVideo) {\n  return [];\n}\n\n// 3️⃣ Extract views\nconst views = Number(statsItems[0].statistics?.viewCount || 0);\n\n// 4️⃣ Build FINAL output\nconst finalVideo = {\n  url: baseVideo.url,\n  title: baseVideo.title,\n  views: views,\n  published: baseVideo.published\n};\n\n// 5️⃣ Return clean item\nreturn [\n  {\n    json: finalVideo\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        768
+      ],
+      "id": "b067279d-7f0b-443f-87b1-cf4c39b83d89",
+      "name": "Clean up Data"
+    },
+    {
+      "parameters": {
+        "url": "=https://www.youtube.com/feeds/videos.xml?channel_id={{$json[\"channel-id\"]}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -608,
+        1008
+      ],
+      "id": "8574edad-700c-41c3-8abc-95c295813f96",
+      "name": "Get Latest Upload Data1",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Input: Das geparste JSON aus der XML Node (items[0].json)\nconst feed = items[0].json.feed;  // Oder passe an, falls der Pfad anders ist\nconst entries = feed.entry || [];  // Array der Videos\n\n// Extrahiere und mappe die Daten\nconst extractedVideos = entries.map(entry => {\n  return {\n    url: entry.link.href || '',  // Video-URL (im Beispiel ist es ein Objekt ohne @, also .href)\n    title: entry.title || '',  // Titel\n    views: parseInt(entry['media:group']['media:community']['media:statistics'].views || 0, 10),  // Aufrufe als Number (im Beispiel ohne @, direkt 'views')\n    published: entry.published || ''  // Upload-Datum (ISO-Format)\n  };\n});\n\n// Sortierung nach Published absteigend (neueste Videos zuerst)\nextractedVideos.sort((a, b) => new Date(b.published) - new Date(a.published));\n\n// Output als n8n-kompatibles Array (jeder Eintrag als separates Item)\nreturn extractedVideos.map(video => ({ json: video }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        48,
+        1008
+      ],
+      "id": "3fd30b40-4de4-40db-a7c8-43847132cf70",
+      "name": "Clean Up Data"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.xml",
+      "typeVersion": 1,
+      "position": [
+        -176,
+        1008
+      ],
+      "id": "10371618-063f-4af6-b0cd-d95678090800",
+      "name": "Format XML -> JSON"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6bc93403-b5c5-4578-96ba-641ef37a11f9",
+              "leftValue": "={{$json.error}}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -416,
+        1008
+      ],
+      "id": "0c51eab6-9674-4752-838e-7fc13ab47208",
+      "name": "Free Youtube Scrape Endpoint Failed ?"
+    }
+  ],
+  "connections": {
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Latest Upload Data1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Viral Revenge Channels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Filter for Viral Videos",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get All Rows from Channel Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate1": {
+      "main": [
+        [
+          {
+            "node": "Only Output Viral, Unique Videos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Viral Revenge Channels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1 Item": {
+      "main": [
+        [
+          {
+            "node": "Start Video Production",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Through Viral Urls": {
+      "main": [
+        [
+          {
+            "node": "1 Item",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add Viral URLS to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Viral URLS to Sheet": {
+      "main": [
+        [
+          {
+            "node": "Loop Through Viral Urls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Each URL with Row ID": {
+      "main": [
+        [
+          {
+            "node": "Loop Through Viral Urls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter for Viral Videos": {
+      "main": [
+        [
+          {
+            "node": "Merge Viral & Existing YT Links",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Get All Rows from Channel Sheet": {
+      "main": [
+        [
+          {
+            "node": "Only Output YT Links",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Empty Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only Output YT Links": {
+      "main": [
+        [
+          {
+            "node": "Remove Empty Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Empty Fields": {
+      "main": [
+        [
+          {
+            "node": "Merge Viral & Existing YT Links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Viral & Existing YT Links": {
+      "main": [
+        [
+          {
+            "node": "Aggregate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only Output Viral, Unique Videos": {
+      "main": [
+        [
+          {
+            "node": "Merge Each URL with Row ID",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Viral Revenge Channels": {
+      "main": [
+        [
+          {
+            "node": "Fix Format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fix Format": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Latest Upload Data": {
+      "main": [
+        [
+          {
+            "node": "Video Data without statistics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 5s": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Empty Fields": {
+      "main": [
+        [
+          {
+            "node": "Merge Each URL with Row ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [
+          {
+            "node": "Wait 5s",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "YouTube Video Stats (Views)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "YouTube Video Stats (Views)": {
+      "main": [
+        [
+          {
+            "node": "Clean up Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video Data without statistics": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean up Data": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Latest Upload Data1": {
+      "main": [
+        [
+          {
+            "node": "Free Youtube Scrape Endpoint Failed ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format XML -> JSON": {
+      "main": [
+        [
+          {
+            "node": "Clean Up Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Up Data": {
+      "main": [
+        [
+          {
+            "node": "Wait 5s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free Youtube Scrape Endpoint Failed ?": {
+      "main": [
+        [
+          {
+            "node": "Get Latest Upload Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format XML -> JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": {
+    "node:Schedule Trigger": {
+      "recurrenceRules": [
+        12
+      ]
+    }
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {},
+  "versionId": "5bd8a820-c14b-476a-820e-2e2a01471f52",
+  "activeVersionId": "5bd8a820-c14b-476a-820e-2e2a01471f52",
+  "triggerCount": 1,
+  "shared": [
+    {
+      "updatedAt": "2025-12-26T12:59:19.755Z",
+      "createdAt": "2025-12-26T12:59:19.755Z",
+      "role": "workflow:owner",
+      "workflowId": "pEo9kJWP5RlR1CV8",
+      "projectId": "M3enN1bS40Alk4VU"
+    }
+  ],
+  "activeVersion": {
+    "updatedAt": "2026-01-14T13:02:20.269Z",
+    "createdAt": "2026-01-14T13:02:16.599Z",
+    "versionId": "5bd8a820-c14b-476a-820e-2e2a01471f52",
+    "workflowId": "pEo9kJWP5RlR1CV8",
+    "nodes": [
+      {
+        "parameters": {
+          "options": {}
+        },
+        "type": "n8n-nodes-base.splitInBatches",
+        "typeVersion": 3,
+        "position": [
+          -800,
+          1008
+        ],
+        "id": "46520d63-3df2-4fc2-a071-af9673b89c8a",
+        "name": "Loop Over Items"
+      },
+      {
+        "parameters": {
+          "rule": {
+            "interval": [
+              {
+                "field": "hours",
+                "hoursInterval": 12
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeVersion": 1.2,
+        "position": [
+          -1376,
+          1248
+        ],
+        "id": "f0fbea4c-0745-45d0-abd7-86a99042335e",
+        "name": "Schedule Trigger"
+      },
+      {
+        "parameters": {
+          "aggregate": "aggregateAllItemData",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.aggregate",
+        "typeVersion": 1,
+        "position": [
+          -576,
+          320
+        ],
+        "id": "39b4c7f7-e0cb-4101-a0d2-4adc806ca12d",
+        "name": "Aggregate"
+      },
+      {
+        "parameters": {
+          "aggregate": "aggregateAllItemData",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.aggregate",
+        "typeVersion": 1,
+        "position": [
+          288,
+          304
+        ],
+        "id": "efb0452c-8e18-4527-8884-4d8d7bfd6de9",
+        "name": "Aggregate1"
+      },
+      {
+        "parameters": {},
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1,
+        "position": [
+          -1376,
+          832
+        ],
+        "id": "428e2145-aeeb-474c-bf86-70a40dd316db",
+        "name": "When clicking ‘Execute workflow’"
+      },
+      {
+        "parameters": {
+          "url": "https://n8n.nantagopal.cfd/webhook/bde9cf17-a83b-4eed-86f5-3177313910e2111454754",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpHeaderAuth",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          1200,
+          208
+        ],
+        "id": "f07c45d7-776c-405a-bc65-8500da9e92ba",
+        "name": "Start Video Production",
+        "credentials": {
+          "httpBasicAuth": {
+            "id": "dQnI5FsPIdIgWCFt",
+            "name": "Webhook n8n"
+          },
+          "httpHeaderAuth": {
+            "id": "j6LfxzbKyy9EEweB",
+            "name": "Internal Webook Auth"
+          }
+        }
+      },
+      {
+        "parameters": {},
+        "type": "n8n-nodes-base.limit",
+        "typeVersion": 1,
+        "position": [
+          1008,
+          208
+        ],
+        "id": "eb39ee92-5f8c-4b97-aa33-0aa3ebc2499a",
+        "name": "1 Item"
+      },
+      {
+        "parameters": {
+          "options": {}
+        },
+        "type": "n8n-nodes-base.splitInBatches",
+        "typeVersion": 3,
+        "position": [
+          704,
+          224
+        ],
+        "id": "2184c8b7-9c43-476d-9b0a-8c5b8670edd0",
+        "name": "Loop Through Viral Urls"
+      },
+      {
+        "parameters": {
+          "authentication": "nocoDbApiToken",
+          "operation": "update",
+          "projectId": "=pvnruzye7rnwmqu",
+          "table": "=mzoriircxbwahk8",
+          "fieldsUi": {
+            "fieldValues": [
+              {
+                "fieldName": "Id",
+                "fieldValue": "={{ $json.Id }}"
+              },
+              {
+                "fieldName": "Source Video URL",
+                "fieldValue": "={{ $json.url }}"
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.nocoDb",
+        "typeVersion": 3,
+        "position": [
+          864,
+          288
+        ],
+        "id": "96b8cb8b-aad2-481b-85b2-5c636d22ee71",
+        "name": "Add Viral URLS to Sheet",
+        "credentials": {
+          "nocoDbApiToken": {
+            "id": "WmN6hkn9R0ppwpbH",
+            "name": "NocoDB Token account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "mode": "combine",
+          "combineBy": "combineByPosition",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.merge",
+        "typeVersion": 3.2,
+        "position": [
+          544,
+          16
+        ],
+        "id": "13a0605e-b4d9-49c8-b9fc-e0863e282194",
+        "name": "Merge Each URL with Row ID"
+      },
+      {
+        "parameters": {
+          "jsCode": "// Run Once for All Items - filters videos and outputs only URLs\nconst NOW = new Date(); // current execution time\n\nfunction hoursSince(dateIso) {\n  const d = new Date(dateIso);\n  if (isNaN(d.getTime())) return Infinity; // invalid date won't pass time-based rule\n  return (NOW - d) / 36e5; // ms to hours\n}\n\nfunction passes(video) {\n  const views = Number(video?.views ?? 0);\n  const ageH = hoursSince(video?.published);\n  // New filter: exclude videos older than 48 hours (2 days)\n  if (ageH > 144) return false;\n  // Rule A: any age (within 48h), strictly more than 9,000 total views\n  if (views > 2000) return true;\n  // Rule B: otherwise, at least 4,000 views within first 8 hours\n  if (views >= 1000 && ageH <= 12) return true;\n  return false;\n}\n\n// Get the data array from the first item\nconst input = items[0].json ?? items[0];\nconst data = Array.isArray(input.data) ? input.data : [];\n\n// Filter and map to URLs in one step\nconst filtered = data.filter(passes);\n\nreturn filtered.map(video => {\n  return {\n    json: {\n      url: video.url\n    }\n  };\n});"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -352,
+          320
+        ],
+        "id": "bca52fba-1574-4e6f-a9f1-19189637a4bc",
+        "name": "Filter for Viral Videos"
+      },
+      {
+        "parameters": {
+          "authentication": "nocoDbApiToken",
+          "operation": "getAll",
+          "projectId": "=pvnruzye7rnwmqu",
+          "table": "=mzoriircxbwahk8",
+          "returnAll": true,
+          "options": {}
+        },
+        "type": "n8n-nodes-base.nocoDb",
+        "typeVersion": 3,
+        "position": [
+          -416,
+          144
+        ],
+        "id": "758d9b2c-aa14-40ac-a12d-03c8bbf6f6d8",
+        "name": "Get All Rows from Channel Sheet",
+        "credentials": {
+          "nocoDbApiToken": {
+            "id": "WmN6hkn9R0ppwpbH",
+            "name": "NocoDB Token account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "fieldToSplitOut": "['Source Video URL']",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.splitOut",
+        "typeVersion": 1,
+        "position": [
+          -224,
+          144
+        ],
+        "id": "2933ac10-b45e-4115-bd83-5ca1691a6a03",
+        "name": "Only Output YT Links"
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "3b49d242-91ea-4b66-8830-2094894f96bd",
+                "leftValue": "={{ $json['[\\'Source Video URL\\']'] }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "string",
+                  "operation": "notEmpty",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.filter",
+        "typeVersion": 2.2,
+        "position": [
+          -32,
+          144
+        ],
+        "id": "83338eba-a956-4ab0-928f-891fb0578716",
+        "name": "Remove Empty Fields"
+      },
+      {
+        "parameters": {},
+        "type": "n8n-nodes-base.merge",
+        "typeVersion": 3.2,
+        "position": [
+          128,
+          304
+        ],
+        "id": "6edf7cb2-74e3-4a0d-bc9c-a78ff7550405",
+        "name": "Merge Viral & Existing YT Links"
+      },
+      {
+        "parameters": {
+          "jsCode": "// Access the input data from the first item\nconst inputData = items[0].json.data;\n\n// Collect existing YT links into a Set for quick lookup and uniqueness\nconst existingLinks = new Set();\nconst newUrls = [];\n\n// Iterate through the data array to separate existing and new URLs\nfor (const obj of inputData) {\n  if (obj[\"['Source Video URL']\"]) {\n    existingLinks.add(obj[\"['Source Video URL']\"]);\n  } else if (obj.url) {\n    newUrls.push(obj.url);\n  }\n}\n\n// Filter new URLs to remove those that exist in the database links,\n// then use a Set to deduplicate any remaining doubles among new URLs\nconst filteredUniqueNew = new Set(newUrls.filter(url => !existingLinks.has(url)));\n\n// Return the filtered unique new URLs as an array of items\nreturn [...filteredUniqueNew].map(url => ({ json: { url } }));"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          432,
+          304
+        ],
+        "id": "02d57a03-7702-4295-a3b2-9b1fc857845c",
+        "name": "Only Output Viral, Unique Videos"
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "ab8f5bc3-9cf0-403e-9bdb-15bc81b168a7",
+                "name": "@LoveBusterTv",
+                "value": "UChuBCbEuJM7YR58_90e4uXw",
+                "type": "string"
+              },
+              {
+                "id": "5daed8dc-1ac0-400a-b838-1e6f40963443",
+                "name": "@DharMannBonus",
+                "value": "UC_J_2HxLExDed9fITZTUDXQ",
+                "type": "string"
+              },
+              {
+                "id": "ca89230b-30a4-4d0a-b2c5-c37e709fddae",
+                "name": "@Illumeably",
+                "value": "UCwKOXA_I80OH095LdLBDXsA",
+                "type": "string"
+              },
+              {
+                "id": "10659f54-d73d-407a-9b0f-165c8338af49",
+                "name": "@EnglishMediumStories",
+                "value": "UCdu0KTR8pzVXPvg4lrHQymw",
+                "type": "string"
+              },
+              {
+                "id": "40026292-c7ef-40d2-80f9-c1901b99e9fd",
+                "name": "@englishstoryland786",
+                "value": "UC3VyCZfDxVxNwbQIvnovoXA",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          -1200,
+          1008
+        ],
+        "id": "c4031fdb-21f3-4b51-8212-7e955e164a95",
+        "name": "Viral Revenge Channels"
+      },
+      {
+        "parameters": {
+          "jsCode": "// Get the input object (first item)\nconst inputObj = items[0].json;\n\n// Extract all channel IDs (values) and create separate items\nconst channelIds = Object.values(inputObj);\n\nreturn channelIds.map(channelId => {\n  return {\n    json: {\n      \"channel-id\": channelId\n    }\n  };\n});"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -1008,
+          1008
+        ],
+        "id": "89da6f17-d6a3-4c24-93b8-ed9e50be669d",
+        "name": "Fix Format"
+      },
+      {
+        "parameters": {
+          "url": "https://www.googleapis.com/youtube/v3/search",
+          "sendQuery": true,
+          "queryParameters": {
+            "parameters": [
+              {
+                "name": "channelId",
+                "value": "={{ $('Loop Over Items').item.json['channel-id'] }}"
+              },
+              {
+                "name": "key",
+                "value": "AIzaSyBL_cyfI08fxRJr4mXrAWxogV7kLOaenas"
+              },
+              {
+                "name": "part",
+                "value": "snippet"
+              },
+              {
+                "name": "order",
+                "value": "date"
+              },
+              {
+                "name": "maxResults",
+                "value": "15"
+              },
+              {
+                "name": "type",
+                "value": "video"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          -288,
+          544
+        ],
+        "id": "e7095906-b4c8-4dbe-bcaf-7d37a223a7b8",
+        "name": "Get Latest Upload Data"
+      },
+      {
+        "parameters": {},
+        "type": "n8n-nodes-base.wait",
+        "typeVersion": 1.1,
+        "position": [
+          592,
+          1008
+        ],
+        "id": "cf4fc6fa-c8a4-477e-b873-10c2cafea960",
+        "name": "Wait 5s",
+        "webhookId": "53a9a794-a37a-44ed-b301-87014d867adf"
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "392830aa-ab4c-48bd-bcdb-a5368244317f",
+                "leftValue": "={{ $json['Source Video URL'] }}",
+                "rightValue": "Queued",
+                "operator": {
+                  "type": "string",
+                  "operation": "empty",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "or"
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.filter",
+        "typeVersion": 2.2,
+        "position": [
+          -112,
+          0
+        ],
+        "id": "f813a9d7-33e4-401f-933e-e59214e79035",
+        "name": "Get Empty Fields",
+        "alwaysOutputData": false
+      },
+      {
+        "parameters": {
+          "content": "## Scrape Channel Uploads",
+          "height": 1040,
+          "width": 2208,
+          "color": 6
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -1408,
+          528
+        ],
+        "id": "e8258e7d-46d9-4e39-9fff-65367ad053ba",
+        "name": "Sticky Note"
+      },
+      {
+        "parameters": {
+          "content": "## Filter for Viral & Unique YT-Urls",
+          "height": 384,
+          "width": 1216,
+          "color": 3
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -592,
+          96
+        ],
+        "id": "4b79d809-2cb1-4b20-8224-4f64a830f6c3",
+        "name": "Sticky Note1"
+      },
+      {
+        "parameters": {
+          "content": "## Add Viral Videos to Sheet",
+          "height": 304,
+          "width": 720,
+          "color": 4
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          640,
+          176
+        ],
+        "id": "37a8099d-98d0-43b6-9726-3152192b4dba",
+        "name": "Sticky Note2"
+      },
+      {
+        "parameters": {
+          "options": {}
+        },
+        "type": "n8n-nodes-base.splitInBatches",
+        "typeVersion": 3,
+        "position": [
+          128,
+          544
+        ],
+        "id": "5e067bc6-869e-4202-9325-d198df1ebaf0",
+        "name": "Loop Over Items1"
+      },
+      {
+        "parameters": {
+          "url": "https://www.googleapis.com/youtube/v3/videos",
+          "sendQuery": true,
+          "queryParameters": {
+            "parameters": [
+              {
+                "name": "id",
+                "value": "={{ $json.videoId }}"
+              },
+              {
+                "name": "key",
+                "value": "AIzaSyBL_cyfI08fxRJr4mXrAWxogV7kLOaenas"
+              },
+              {
+                "name": "part",
+                "value": "statistics"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          240,
+          768
+        ],
+        "id": "cc8fdeaf-e73b-4085-8d63-02395165d41e",
+        "name": "YouTube Video Stats (Views)"
+      },
+      {
+        "parameters": {
+          "jsCode": "// Input: YouTube Data API search.list response\nconst apiItems = items[0].json.items || [];\n\n// Extract & map to SAME format as old RSS code\n// PLUS: include videoId explicitly\nconst extractedVideos = apiItems.map(item => {\n  const videoId = item.id?.videoId || '';\n\n  return {\n    videoId: videoId, // ✅ added for later enrichment\n    url: videoId\n      ? `https://www.youtube.com/watch?v=${videoId}`\n      : '',\n    title: item.snippet?.title || '',\n    views: 0, // Not available in search API\n    published: item.snippet?.publishedAt || ''\n  };\n});\n\n// Sort by published date (newest first)\nextractedVideos.sort(\n  (a, b) => new Date(b.published) - new Date(a.published)\n);\n\n// Output as n8n-compatible array (one item per video)\nreturn extractedVideos.map(video => ({ json: video }));\n"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -80,
+          544
+        ],
+        "id": "388bfd19-0dfe-4412-a30b-a6ee40a0fdc1",
+        "name": "Video Data without statistics"
+      },
+      {
+        "parameters": {
+          "jsCode": "// 1️⃣ Current stats item (this loop iteration)\nconst statsItems = items[0].json.items || [];\n\n// Extract videoId from stats response\nconst statsVideoId = statsItems.length > 0 ? statsItems[0].id : null;\n\n// 2️⃣ Find the matching base video by videoId\nconst baseVideo = $items(\"Video Data without statistics\")\n  .map(i => i.json)\n  .find(v => v.videoId === statsVideoId);\n\nif (!baseVideo) {\n  return [];\n}\n\n// 3️⃣ Extract views\nconst views = Number(statsItems[0].statistics?.viewCount || 0);\n\n// 4️⃣ Build FINAL output\nconst finalVideo = {\n  url: baseVideo.url,\n  title: baseVideo.title,\n  views: views,\n  published: baseVideo.published\n};\n\n// 5️⃣ Return clean item\nreturn [\n  {\n    json: finalVideo\n  }\n];\n"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -16,
+          768
+        ],
+        "id": "b067279d-7f0b-443f-87b1-cf4c39b83d89",
+        "name": "Clean up Data"
+      },
+      {
+        "parameters": {
+          "url": "=https://www.youtube.com/feeds/videos.xml?channel_id={{$json[\"channel-id\"]}}",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "User-Agent",
+                "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          -608,
+          1008
+        ],
+        "id": "8574edad-700c-41c3-8abc-95c295813f96",
+        "name": "Get Latest Upload Data1",
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {
+          "jsCode": "// Input: Das geparste JSON aus der XML Node (items[0].json)\nconst feed = items[0].json.feed;  // Oder passe an, falls der Pfad anders ist\nconst entries = feed.entry || [];  // Array der Videos\n\n// Extrahiere und mappe die Daten\nconst extractedVideos = entries.map(entry => {\n  return {\n    url: entry.link.href || '',  // Video-URL (im Beispiel ist es ein Objekt ohne @, also .href)\n    title: entry.title || '',  // Titel\n    views: parseInt(entry['media:group']['media:community']['media:statistics'].views || 0, 10),  // Aufrufe als Number (im Beispiel ohne @, direkt 'views')\n    published: entry.published || ''  // Upload-Datum (ISO-Format)\n  };\n});\n\n// Sortierung nach Published absteigend (neueste Videos zuerst)\nextractedVideos.sort((a, b) => new Date(b.published) - new Date(a.published));\n\n// Output als n8n-kompatibles Array (jeder Eintrag als separates Item)\nreturn extractedVideos.map(video => ({ json: video }));"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          48,
+          1008
+        ],
+        "id": "3fd30b40-4de4-40db-a7c8-43847132cf70",
+        "name": "Clean Up Data"
+      },
+      {
+        "parameters": {
+          "options": {}
+        },
+        "type": "n8n-nodes-base.xml",
+        "typeVersion": 1,
+        "position": [
+          -176,
+          1008
+        ],
+        "id": "10371618-063f-4af6-b0cd-d95678090800",
+        "name": "Format XML -> JSON"
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 3
+            },
+            "conditions": [
+              {
+                "id": "6bc93403-b5c5-4578-96ba-641ef37a11f9",
+                "leftValue": "={{$json.error}}",
+                "rightValue": "",
+                "operator": {
+                  "type": "object",
+                  "operation": "exists",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.3,
+        "position": [
+          -416,
+          1008
+        ],
+        "id": "0c51eab6-9674-4752-838e-7fc13ab47208",
+        "name": "Free Youtube Scrape Endpoint Failed ?"
+      }
+    ],
+    "connections": {
+      "Loop Over Items": {
+        "main": [
+          [
+            {
+              "node": "Aggregate",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Get Latest Upload Data1",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Schedule Trigger": {
+        "main": [
+          [
+            {
+              "node": "Viral Revenge Channels",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Aggregate": {
+        "main": [
+          [
+            {
+              "node": "Filter for Viral Videos",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Get All Rows from Channel Sheet",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Aggregate1": {
+        "main": [
+          [
+            {
+              "node": "Only Output Viral, Unique Videos",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "When clicking ‘Execute workflow’": {
+        "main": [
+          [
+            {
+              "node": "Viral Revenge Channels",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "1 Item": {
+        "main": [
+          [
+            {
+              "node": "Start Video Production",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Loop Through Viral Urls": {
+        "main": [
+          [
+            {
+              "node": "1 Item",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Add Viral URLS to Sheet",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Add Viral URLS to Sheet": {
+        "main": [
+          [
+            {
+              "node": "Loop Through Viral Urls",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Merge Each URL with Row ID": {
+        "main": [
+          [
+            {
+              "node": "Loop Through Viral Urls",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Filter for Viral Videos": {
+        "main": [
+          [
+            {
+              "node": "Merge Viral & Existing YT Links",
+              "type": "main",
+              "index": 1
+            }
+          ]
+        ]
+      },
+      "Get All Rows from Channel Sheet": {
+        "main": [
+          [
+            {
+              "node": "Only Output YT Links",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Get Empty Fields",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Only Output YT Links": {
+        "main": [
+          [
+            {
+              "node": "Remove Empty Fields",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Remove Empty Fields": {
+        "main": [
+          [
+            {
+              "node": "Merge Viral & Existing YT Links",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Merge Viral & Existing YT Links": {
+        "main": [
+          [
+            {
+              "node": "Aggregate1",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Only Output Viral, Unique Videos": {
+        "main": [
+          [
+            {
+              "node": "Merge Each URL with Row ID",
+              "type": "main",
+              "index": 1
+            }
+          ]
+        ]
+      },
+      "Viral Revenge Channels": {
+        "main": [
+          [
+            {
+              "node": "Fix Format",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Fix Format": {
+        "main": [
+          [
+            {
+              "node": "Loop Over Items",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Get Latest Upload Data": {
+        "main": [
+          [
+            {
+              "node": "Video Data without statistics",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Wait 5s": {
+        "main": [
+          [
+            {
+              "node": "Loop Over Items",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Get Empty Fields": {
+        "main": [
+          [
+            {
+              "node": "Merge Each URL with Row ID",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Loop Over Items1": {
+        "main": [
+          [
+            {
+              "node": "Wait 5s",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "YouTube Video Stats (Views)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "YouTube Video Stats (Views)": {
+        "main": [
+          [
+            {
+              "node": "Clean up Data",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Video Data without statistics": {
+        "main": [
+          [
+            {
+              "node": "Loop Over Items1",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Clean up Data": {
+        "main": [
+          [
+            {
+              "node": "Loop Over Items1",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Get Latest Upload Data1": {
+        "main": [
+          [
+            {
+              "node": "Free Youtube Scrape Endpoint Failed ?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Format XML -> JSON": {
+        "main": [
+          [
+            {
+              "node": "Clean Up Data",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Clean Up Data": {
+        "main": [
+          [
+            {
+              "node": "Wait 5s",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Free Youtube Scrape Endpoint Failed ?": {
+        "main": [
+          [
+            {
+              "node": "Get Latest Upload Data",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Format XML -> JSON",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "authors": "Nantagopal Chandrasekaran",
+    "name": "Version 5bd8a820",
+    "description": "",
+    "autosaved": false
+  },
+  "tags": []
+}

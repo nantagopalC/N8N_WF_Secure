@@ -1,0 +1,476 @@
+{
+  "updatedAt": "2026-01-16T09:14:46.739Z",
+  "createdAt": "2026-01-16T07:35:18.443Z",
+  "id": "7QYhAD3JZomDZ1OU",
+  "name": "5. Youtube Upload Daily",
+  "active": true,
+  "isArchived": false,
+  "nodes": [],
+  "connections": {},
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": {
+    "node:Daily at 6:00 AM IST": {
+      "recurrenceRules": []
+    }
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {},
+  "versionId": "a4cd2096-799f-4029-b1e2-b6dfb67f0caa",
+  "activeVersionId": "70eff48a-f93c-4444-a6e4-512e9272b1dc",
+  "triggerCount": 1,
+  "shared": [
+    {
+      "updatedAt": "2026-01-16T07:35:18.443Z",
+      "createdAt": "2026-01-16T07:35:18.443Z",
+      "role": "workflow:owner",
+      "workflowId": "7QYhAD3JZomDZ1OU",
+      "projectId": "M3enN1bS40Alk4VU"
+    }
+  ],
+  "activeVersion": {
+    "updatedAt": "2026-01-16T08:27:34.544Z",
+    "createdAt": "2026-01-16T08:27:32.251Z",
+    "versionId": "70eff48a-f93c-4444-a6e4-512e9272b1dc",
+    "workflowId": "7QYhAD3JZomDZ1OU",
+    "nodes": [
+      {
+        "parameters": {
+          "rule": {
+            "interval": [
+              {
+                "field": "cronExpression",
+                "expression": "30 0 * * *"
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeVersion": 1.2,
+        "position": [
+          8048,
+          3056
+        ],
+        "id": "1dde93ca-5a68-4932-843f-38fca00aeb9c",
+        "name": "Daily at 6:00 AM IST"
+      },
+      {
+        "parameters": {
+          "authentication": "nocoDbApiToken",
+          "operation": "getAll",
+          "projectId": "pvnruzye7rnwmqu",
+          "table": "mzoriircxbwahk8",
+          "returnAll": true,
+          "options": {}
+        },
+        "type": "n8n-nodes-base.nocoDb",
+        "typeVersion": 3,
+        "position": [
+          8256,
+          3056
+        ],
+        "id": "d34e01bf-2338-44dd-bf10-de99eda13ce5",
+        "name": "Get All Videos",
+        "credentials": {
+          "nocoDbApiToken": {
+            "id": "WmN6hkn9R0ppwpbH",
+            "name": "NocoDB Token account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "filter-done-status",
+                "leftValue": "={{ $json.Status }}",
+                "rightValue": "^Done on \\d{2}/\\d{2}/\\d{4}$",
+                "operator": {
+                  "type": "string",
+                  "operation": "regex"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.filter",
+        "typeVersion": 2.2,
+        "position": [
+          8448,
+          3056
+        ],
+        "id": "391fc72e-072e-4779-8e22-24a0c609d266",
+        "name": "Filter Done Videos Only"
+      },
+      {
+        "parameters": {},
+        "type": "n8n-nodes-base.limit",
+        "typeVersion": 1,
+        "position": [
+          8656,
+          3056
+        ],
+        "id": "8ad94ff3-0d83-44b5-89f6-8fc3433c5b3a",
+        "name": "Take First Video"
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "check-video-exists",
+                "leftValue": "={{ $json.Id }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "any",
+                  "operation": "exists"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.3,
+        "position": [
+          8848,
+          3056
+        ],
+        "id": "c66522b1-b20b-42c4-b2e1-93e99ec1a4cd",
+        "name": "Video Available?"
+      },
+      {
+        "parameters": {
+          "jsCode": "// Extract data from NocoDB row\nconst item = $input.item.json;\n\n// Get Project Storage Folder URL\nconst projectStorageUrl = item['Project Storage Folder'] || '';\n// Example: http://46.224.157.163:9001/browser/youtube-assets-storage-bucket/German%2FRememberAndForgive%2Fpath%2Fi-do-but-wait-24%2F\n\nif (!projectStorageUrl) {\n  throw new Error('Project Storage Folder URL is missing');\n}\n\n// Parse the URL properly\nconst urlObj = new URL(projectStorageUrl);\nconst pathname = urlObj.pathname; // /browser/youtube-assets-storage-bucket/German%2FRememberAndForgive%2Fpath%2Fi-do-but-wait-24%2F\n\n// Remove /browser/ prefix and decode URL components\nconst pathWithoutBrowser = pathname.replace('/browser/', '');\nconst decodedPath = decodeURIComponent(pathWithoutBrowser);\n// Result: youtube-assets-storage-bucket/German/RememberAndForgive/path/i-do-but-wait-24/\n\n// Split into parts\nconst parts = decodedPath.split('/').filter(p => p.length > 0);\n// [\"youtube-assets-storage-bucket\", \"German\", \"RememberAndForgive\", \"path\", \"i-do-but-wait-24\"]\n\nconst bucketName = parts[0]; // youtube-assets-storage-bucket\nconst projectName = parts[parts.length - 1]; // i-do-but-wait-24\nconst videosFolder = parts.slice(1, -1).join('/'); // German/RememberAndForgive/path\n\n// Get video title from Video Packaging column\nlet videoTitle = item['Video Packaging (Title or Thumbnail Text)'] || item.Title || 'Untitled Video';\n\n// If Video Packaging contains \"Title:\", extract it\nif (videoTitle.includes('Title:')) {\n  const titleMatch = videoTitle.match(/Title:\\s*(.+?)(?:\\n|$)/i);\n  if (titleMatch) {\n    videoTitle = titleMatch[1].trim();\n  }\n}\n\n// Build clean URLs without double slashes or double encoding\nconst minioBaseUrl = 'http://46.224.157.163:9001/browser';\nconst videoFileName = `${projectName}.mp4`;\nconst thumbnailFileName = 'thumbnail.png';\n\n// Construct paths (already decoded, will be encoded once by HTTP request)\nconst videoPath = `${bucketName}/${videosFolder}/${projectName}/${videoFileName}`;\nconst thumbnailPath = `${bucketName}/${videosFolder}/${projectName}/thumbnail/${thumbnailFileName}`;\n\nconst videoDownloadUrl = `${minioBaseUrl}/${videoPath}`;\nconst thumbnailDownloadUrl = `${minioBaseUrl}/${thumbnailPath}`;\n\nreturn {\n  json: {\n    videoId: item.Id,\n    projectName: projectName,\n    videoTitle: videoTitle,\n    videosFolder: videosFolder,\n    bucketName: bucketName,\n    videoDownloadUrl: videoDownloadUrl,\n    thumbnailDownloadUrl: thumbnailDownloadUrl,\n    // Debug info\n    debug: {\n      originalUrl: projectStorageUrl,\n      decodedPath: decodedPath,\n      parts: parts\n    },\n    originalItem: item\n  }\n};"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          9056,
+          2960
+        ],
+        "id": "ef0faa54-5436-49d4-9d03-56ae2262d05f",
+        "name": "Prepare Video Data"
+      },
+      {
+        "parameters": {
+          "url": "={{ $json.videoDownloadUrl }}",
+          "options": {
+            "response": {
+              "response": {
+                "responseFormat": "file"
+              }
+            }
+          }
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          9248,
+          2960
+        ],
+        "id": "c0b923fb-cd39-4bd0-9923-dc43104a8afb",
+        "name": "Download Video from Minio"
+      },
+      {
+        "parameters": {
+          "url": "={{ $('Prepare Video Data').item.json.thumbnailDownloadUrl }}",
+          "options": {
+            "response": {
+              "response": {
+                "responseFormat": "file"
+              }
+            }
+          }
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          9248,
+          3136
+        ],
+        "id": "db9d0876-0773-4823-82e3-4a37e58caa80",
+        "name": "Download Thumbnail from Minio",
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {},
+        "type": "n8n-nodes-base.youTube",
+        "typeVersion": 2,
+        "position": [
+          9456,
+          2960
+        ],
+        "id": "b1fbd6c2-3458-4b19-84ff-54850c58ff3b",
+        "name": "Upload to YouTube",
+        "credentials": {}
+      },
+      {
+        "parameters": {},
+        "type": "n8n-nodes-base.youTube",
+        "typeVersion": 2,
+        "position": [
+          9648,
+          3056
+        ],
+        "id": "7e85e225-d41d-48be-b85f-6ff09f96fd4e",
+        "name": "Upload Thumbnail to YouTube",
+        "credentials": {}
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "youtube-id",
+                "name": "youtubeVideoId",
+                "value": "={{ $('Upload to YouTube').item.json.id }}",
+                "type": "string"
+              },
+              {
+                "id": "video-title",
+                "name": "videoTitle",
+                "value": "={{ $('Prepare Video Data').item.json.videoTitle }}",
+                "type": "string"
+              },
+              {
+                "id": "video-db-id",
+                "name": "videoDbId",
+                "value": "={{ $('Prepare Video Data').item.json.videoId }}",
+                "type": "string"
+              },
+              {
+                "id": "project-name",
+                "name": "projectName",
+                "value": "={{ $('Prepare Video Data').item.json.projectName }}",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          9856,
+          2960
+        ],
+        "id": "2d4f406a-36e4-4667-9089-10291dd969c0",
+        "name": "Merge Video Data"
+      },
+      {
+        "parameters": {
+          "authentication": "nocoDbApiToken",
+          "operation": "update",
+          "projectId": "pvnruzye7rnwmqu",
+          "table": "mzoriircxbwahk8",
+          "fieldsUi": {
+            "fieldValues": [
+              {
+                "fieldName": "Id",
+                "fieldValue": "={{ $json.videoDbId }}"
+              },
+              {
+                "fieldName": "Status",
+                "fieldValue": "=Published on {{ $now.format('dd/MM/yyyy') }}"
+              },
+              {
+                "fieldName": "YouTube URL",
+                "fieldValue": "=https://www.youtube.com/watch?v={{ $json.youtubeVideoId }}"
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.nocoDb",
+        "typeVersion": 3,
+        "position": [
+          10048,
+          2960
+        ],
+        "id": "1032743c-65a2-4da5-9f61-0f16ae194cd7",
+        "name": "Update Status to Published",
+        "credentials": {
+          "nocoDbApiToken": {
+            "id": "WmN6hkn9R0ppwpbH",
+            "name": "NocoDB Token account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "content": "## ✅ WORKFLOW COMPLETE\n\n**Video uploaded successfully!**\n\n📹 Video ID: {{ $json.videoDbId }}\n🎬 Project: {{ $json.projectName }}\n📺 YouTube URL: https://www.youtube.com/watch?v={{ $json.youtubeVideoId }}\n⏰ Scheduled for: Today at 1:30 PM IST\n\n---\n\nStatus updated in NocoDB ✓",
+          "height": 293.20266354431664,
+          "width": 351.9360511493666
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          10256,
+          2896
+        ],
+        "id": "9d69c025-fadc-4b5d-9165-ff46c48f4e09",
+        "name": "Success Note"
+      },
+      {
+        "parameters": {
+          "content": "## ⚠️ NO VIDEOS TO UPLOAD\n\nNo videos with \"Done on [date]\" status found.\n\nWorkflow will stop here.",
+          "height": 252.1726570048309,
+          "width": 315.9516129032258
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          8672,
+          3216
+        ],
+        "id": "e9be2cd7-3877-421d-9982-84b3aa708ea6",
+        "name": "No Videos Note"
+      },
+      {
+        "parameters": {
+          "content": "## 🎯 YouTube Auto-Upload Workflow\n\n**Schedule:** Daily at 6:00 AM IST  \n**Upload Time:** Video scheduled for 1:30 PM IST  \n\n**What it does:**\n1. Fetches all videos from NocoDB\n2. Filters for \"Done on [date]\" status\n3. Takes oldest video first (by ID)\n4. Extracts project name from storage URL\n5. Downloads video + thumbnail from Minio\n6. Uploads to YouTube (scheduled)\n7. Updates status to \"Published on [date]\"\n\n**Credentials Required:**\n- NocoDB API Token ✓\n- YouTube OAuth2 (configure in node)\n\n**URL Construction:**\n- Uses proper URL parsing\n- Decodes %2F to /\n- No double slashes or encoding\n- Clean path construction",
+          "height": 556.9597069597071,
+          "width": 408.9758064516129,
+          "color": 5
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          7808,
+          2848
+        ],
+        "id": "f7158bbd-9fb1-4942-9b6f-e93d9f3add60",
+        "name": "Workflow Info"
+      },
+      {
+        "parameters": {},
+        "type": "n8n-nodes-base.noOp",
+        "typeVersion": 1,
+        "position": [
+          8848,
+          3248
+        ],
+        "id": "5d927423-4b39-45a4-a761-c7a8a26f4604",
+        "name": "Stop - No Videos Available"
+      }
+    ],
+    "connections": {
+      "Daily at 6:00 AM IST": {
+        "main": [
+          [
+            {
+              "node": "Get All Videos",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Get All Videos": {
+        "main": [
+          [
+            {
+              "node": "Filter Done Videos Only",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Filter Done Videos Only": {
+        "main": [
+          [
+            {
+              "node": "Take First Video",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Take First Video": {
+        "main": [
+          [
+            {
+              "node": "Video Available?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Video Available?": {
+        "main": [
+          [
+            {
+              "node": "Prepare Video Data",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Stop - No Videos Available",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Prepare Video Data": {
+        "main": [
+          [
+            {
+              "node": "Download Video from Minio",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Download Thumbnail from Minio",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Merge Video Data": {
+        "main": [
+          [
+            {
+              "node": "Update Status to Published",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "authors": "Nantagopal Chandrasekaran",
+    "name": "Version 70eff48a",
+    "description": "",
+    "autosaved": false
+  },
+  "tags": []
+}

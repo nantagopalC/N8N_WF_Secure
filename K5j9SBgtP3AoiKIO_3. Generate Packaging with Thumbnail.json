@@ -1,0 +1,1006 @@
+{
+  "updatedAt": "2026-01-19T04:04:15.926Z",
+  "createdAt": "2025-12-28T15:49:25.351Z",
+  "id": "K5j9SBgtP3AoiKIO",
+  "name": "3. Generate Packaging with Thumbnail",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -144,
+        16
+      ],
+      "id": "3016f582-23bc-40a1-8b47-a1dccbfd9b94",
+      "name": "trigger"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "[\n  {\n    \"thumbnail_text\": \"Sohn meldet sich nach 13 Jahren Funkstille: „Als dein Sohn steht mir ein Teil des Lottogewinns zu!“\",\n    \"title\": \"Sohn fordert Erbe nach 13 Jahren Funkstille – dann zeige ich ihm die Wahrheit!\",\n    \"image_prompt\": \"Cinematic scene of a shocked älterer Mann in seinem Wohnzimmer, hält ein knitteriges Lottoticket in der Hand, während ein erwachsener Sohn ihm wütend gegenübersteht; dramatische Spannung, enger Bildausschnitt auf ihre Gesichter, klares emotionales Unbehagen; warme Innenbeleuchtung, leichte Vignette, realistisches Fotolook; Hintergrund leicht unscharf, Fokus auf Streitmoment; **mit dem eingebetteten Text: „Sohn meldet sich nach 13 Jahren Funkstille: „Als dein Sohn steht mir ein Teil des Lottogewinns zu!““ in großer, gut lesbarer gelber Sans-Serif-Schrift, zentriert im unteren Bildbereich, mit schwarzer Kontur für hohen Kontrast**\",\n   \"Video_Description\": \"Sohn fordert Erbe nach 13 Jahren Funkstille – dann zeige ich ihm die Wahrheit!\"\n  }\n]\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        896,
+        192
+      ],
+      "id": "55c6f0f9-5e0a-48c1-bddd-d5ccd40c5d03",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "url": "=https://www.youtube.com/oembed?url={{ $json['Source Video URL'] }}&format=json",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        16
+      ],
+      "id": "5c899206-27b0-4c7c-aeee-7bc0db2b8f8f",
+      "name": "Collect Video Information",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.thumbnail_url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        176,
+        16
+      ],
+      "id": "c01997af-75af-43bf-b088-a7559d2ad969",
+      "name": "Download Original Thumbnail",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "model": "google/gemma-3-12b-it:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        336,
+        192
+      ],
+      "id": "8a45c5a1-d295-40c0-9571-0bf9c87a35f7",
+      "name": "Free OpenRouter VL Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "AzPzP6rY61sFXiNR",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Title (for inspiration):\n{{ $('Download Original Thumbnail').first().json.title }}\n\nThumbnail Text (for inspiration):\n{{ $json.output }}\n\nGerman Script:\n{{ $('trigger').first().json.Script }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are an AI agent specialized in creating engaging YouTube video metadata in German, based on provided English references and a German script. Your task is to process the input Objects, where each object contains:\n\n\"thumbnail text\": An English thumbnail text (often dramatic and in all caps or mixed case).\n\"title\": An English video title.\n\"script\": The full German script of the story, which is inspired by but not identical to the English references.\n\nFor each object in the array, generate:\n\nA German thumbnail text inspired by the English one, but not a direct translation. Make it dramatic, engaging, hooky , curiosity filled , suspenseful and adjusted to fit the German script's details (e.g., change dollars to euros, use German number formatting like 7.000 Euro, adapt cultural or contextual elements). Use normal sentence capitalization (not all caps). Use German quotation marks like „xyz\".The thumbnail text must have 4 - 6 lines as mandatory content without compromise. Consider that it has to be a text in POV of a woman describing the content.\n\nA German youtube video description , algorithm friendly and explanation about the german script (7 - 10 lines) and also add texts for youtube channel subscription , comment etc., \n\nA German title inspired by the English one, similar in style and structure to retain viral potential (e.g., provocative, emotional hooks), but adjusted to the script's specifics. Do not copy directly; make it original but evocative. Ensure the title is around 100 characters (including spaces). Use proper German capitalization and punctuation.\n\nA thumnmail Image Prompt:\nRight side (main subject – 35–40% of frame):\nUltra-realistic portrait photo of a beautiful 25–32 year old German woman, shiny glowing skin, smooth natural makeup, cinematic rim light, bright vibrant color palette, clean warm lighting, glossy high-end magazine look. Sharp facial features, expressive eyes, realistic skin texture, subtle pores visible. Hair: blonde or light-brown, neatly styled, softly flowing over shoulders. Build: elegant, slim to average. Posture: upright, confident but emotionally burdened. Expression must strongly match the story emotion — sadness, shock, fear, regret, heartbreak, or inner conflict, clearly readable on her face. Clothing: modern stylish outfit — fitted dress or elegant blouse, single dominant color only, chosen from deep red, navy blue, black, gold, shiny blue, no patterns, no logos, premium fabric look. Background (right side): Cinematic blurred environment matching story mood — luxury interior, courthouse hallway, fire scene glow, restaurant entrance, or dramatic outdoor daylight. Shallow depth of field, soft bokeh lights, high contrast lighting, emotional cinematic atmosphere.\nLeft side (text panel – 60–65% of frame): Clean minimal white or light cream background. Large German story text, left-aligned, stacked in short emotional lines. Typography style: bold YouTube drama font, highly readable, strong hierarchy. Text color rules: Main emotional lines in black or dark gray One or two emotionally critical sentences in red One final short emotional sentence in blue \n\nText to be Displayed: [Generate the thumbnail text generated from the german script as part of thumbnail_text output and replace it here!! . Always check if the german text added is gramatically correct and making sense (If not redo!!) (Should not add the explanation in the image prompt - it should b e the actual copy pastable text)]\n\n\nAt the bottom of the text panel, include a rounded yellow highlight bar with bold black text reading: “Schockierende Geschichte 💯” \n\nText must look printed inside the image, perfectly aligned, no spelling errors, no distortion. Overall composition rules: – 16:9 YouTube thumbnail ratio – Ultra sharp, 4K detail – Strong emotional contrast between text and portrait – Professional German YouTube storytelling thumbnail style – No watermarks, no logos, no extra text – Everything generated inside one single image\n\n\nABSOLUTE RULE - NO EXCEPTIONS: NEVER USE CHARACTER NAMES IN THE THUMBNAIL TEXT\nViewers have never heard this story before. They don't know who \"Laura\", \"Jonas\", \"Maria\", or any other character is. Using names is meaningless and confusing to them. Based on the German script given, generate an extremely hooky, suspenseful , curiosity filled , thumbnail text (4 - 6 lines).\n\nWRONG EXAMPLES (NEVER DO THIS):\n❌ \"Laura will dich nicht dabei haben\"\n❌ \"Jonas sagte mir die Wahrheit\"\n❌ \"Maria rief mich an\"\n\nCORRECT EXAMPLES (ALWAYS DO THIS):\n✅ \"Meine Schwiegertochter will dich nicht dabei haben\"\n✅ \"Mein Sohn sagte mir die Wahrheit\"\n✅ \"Die Frau meines Sohnes rief mich an\"\n✅ \"Der Nachbar konfrontierte mich\"\n\nBefore you write any thumbnail text, check it: Does it contain ANY personal name? If yes, replace it immediately with a relationship descriptor (Schwiegertochter, mein Sohn, die Frau, der Mann, meine Mutter, etc.).\n\nBase your generations on the \"script\" for accuracy, ensuring they reflect the story's essence while drawing inspiration from the English thumbnail-text and title for tone and impact but not a copy.\n\nOUTPUT FORMAT:\n\nReturn ONLY a raw JSON array\nNO markdown formatting, NO code blocks, NO wrapper objects\nJust the plain JSON array starting with [ and ending with ]\n\nDo not include the original English fields or the script in your output.\n\nFINAL OUTPUT FORMAT\n[\n{\n\"thumbnail_text\": \"…\",\n\"title\": \"…\",\n\"image_prompt\": \"…\",\n\"Video_Description\":\".....\"\n}\n]"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        704,
+        16
+      ],
+      "id": "e7e88a2d-10a0-4970-a7c8-1eeb0370e991",
+      "name": "Generate Packaging"
+    },
+    {
+      "parameters": {
+        "model": "mistralai/devstral-2512:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        704,
+        192
+      ],
+      "id": "817e6154-6faf-4020-b572-4e849c3c8d52",
+      "name": "Free OpenRouter Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "AzPzP6rY61sFXiNR",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "OCR the text on this image. *Only* Reply with the OCR'd text. Also keep in mind the exact punctuation of the Images text. Do not include the Newlines (\\n) in your response.",
+        "options": {
+          "passthroughBinaryImages": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        336,
+        16
+      ],
+      "id": "143abb03-f2a3-4fed-8166-8e9e47ce940d",
+      "name": "Output Original Thumbnail Text"
+    },
+    {
+      "parameters": {
+        "content": "## Prepare Input Data",
+        "height": 384,
+        "width": 800,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -176,
+        -32
+      ],
+      "id": "e1279366-be5e-4972-8eb8-d41f9d43a568",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Generate Packaging & Add to Project",
+        "height": 384,
+        "width": 1712,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        656,
+        -32
+      ],
+      "id": "264e0d49-c543-468e-b65d-977673f21d83",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.urls.stream }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1600,
+        16
+      ],
+      "id": "8a3c76c4-9992-40bd-86ed-ea1218253f4c",
+      "name": "Download Thumbnail Image"
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "bucketName": "={{ $('trigger').first().json['Storage Bucket'] }}",
+        "fileName": "={{ $('trigger').first().json['Videos Folder Path'] }}/{{ $('trigger').first().json['Project Name'] }}-{{ $('trigger').first().json['Id'] }}/thumbnail/thumbnail.png",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.s3",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        16
+      ],
+      "id": "63c11bef-50a8-4862-a139-54c67e1b5214",
+      "name": "Upload Thumbnail to Project",
+      "credentials": {
+        "s3": {
+          "id": "Y6VNSCdFMLPaZDcm",
+          "name": "S3 account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "nocoDbApiToken",
+        "operation": "update",
+        "projectId": "={{ $('trigger').first().json['Channel Base Name'] }}",
+        "table": "={{ $('trigger').first().json['Channel Table Name'] }}",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldName": "=Id",
+              "fieldValue": "={{ $('trigger').first().json.Id }}"
+            },
+            {
+              "fieldName": "Video Packaging",
+              "fieldValue": "={{ $('Generate Packaging').first().json.output[0].title }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.nocoDb",
+      "typeVersion": 3,
+      "position": [
+        1968,
+        16
+      ],
+      "id": "f4c413e8-0a6c-4c94-bb52-88b996b2cf47",
+      "name": "Add Packaging to Row1",
+      "credentials": {
+        "nocoDbApiToken": {
+          "id": "WmN6hkn9R0ppwpbH",
+          "name": "NocoDB Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 60
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1056,
+        16
+      ],
+      "id": "e366a3bc-4c25-4e18-8fd0-4895798c39f0",
+      "name": "Wait",
+      "webhookId": "e65be768-2cde-43bd-86a6-aa0e6def92cc"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.replicate.com/v1/models/prunaai/z-image-turbo/predictions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "wait"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"input\": {\n    \"width\": 1280,\n    \"height\": 720,\n    \"prompt\": {{ JSON.stringify( $json.output[0].image_prompt)}},\n    \"output_format\": \"jpg\",\n    \"guidance_scale\": 0,\n    \"output_quality\": 80,\n    \"num_inference_steps\": 8\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1408,
+        16
+      ],
+      "id": "92560a31-ea9d-4142-a2e3-13437f17e6b4",
+      "name": "Generate Profile Pic of Thumbnail",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "authentication": "nocoDbApiToken",
+        "operation": "update",
+        "projectId": "=pvnruzye7rnwmqu",
+        "table": "=mzoriircxbwahk8",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldName": "Video Description",
+              "fieldValue": "={{ $('Generate Packaging').item.json.output[0].Video_Description }}"
+            },
+            {
+              "fieldName": "Id",
+              "fieldValue": "={{ $('Add Packaging to Row1').item.json.Id }}"
+            },
+            {
+              "fieldName": "Thumbnail Url",
+              "fieldValue": "={{ $('Download Thumbnail Image').item.json.urls.stream }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.nocoDb",
+      "typeVersion": 3,
+      "position": [
+        2432,
+        16
+      ],
+      "id": "21104d65-da97-49ac-857e-0132f934b211",
+      "name": "add video description",
+      "credentials": {
+        "nocoDbApiToken": {
+          "id": "WmN6hkn9R0ppwpbH",
+          "name": "NocoDB Token account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "trigger": {
+      "main": [
+        [
+          {
+            "node": "Collect Video Information",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Generate Packaging",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Video Information": {
+      "main": [
+        [
+          {
+            "node": "Download Original Thumbnail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Original Thumbnail": {
+      "main": [
+        [
+          {
+            "node": "Output Original Thumbnail Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free OpenRouter VL Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Output Original Thumbnail Text",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Packaging": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free OpenRouter Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Packaging",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Output Original Thumbnail Text": {
+      "main": [
+        [
+          {
+            "node": "Generate Packaging",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Thumbnail Image": {
+      "main": [
+        [
+          {
+            "node": "Upload Thumbnail to Project",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Thumbnail to Project": {
+      "main": [
+        [
+          {
+            "node": "Add Packaging to Row1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Generate Profile Pic of Thumbnail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Packaging to Row1": {
+      "main": [
+        [
+          {
+            "node": "add video description",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Profile Pic of Thumbnail": {
+      "main": [
+        [
+          {
+            "node": "Download Thumbnail Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {
+    "trigger": [
+      {
+        "json": {
+          "Script": "Das war ein Fehler. Ein furchtbarer, lebenszerstörender Fehler. Als ich meine Augen öffne, rieche ich den modrigen Geruch von Angst und Staub. Das Licht, das durch den schmutzigen Spalt unter der schweren Tür dringt, ist bleich und kalt. Aber in meinem Kopf ist es nicht dunkel. Es ist blendend hell, zu hell. Ich sehe sein Gesicht. Ich sehe den Moment, in dem der Schleier der Zuneigung fiel und dahinter nur noch die kalte Härte eines Verbrechers zum Vorschein kam. Und genau in diesem Moment, in dem die blutrote Wahrheit meine Welt versengte, spult sich die Zeit zurück. Zwei Jahre zurück. An den Abend, an dem mein Vater, dieser vernünftige, besorgte Mann, recht behalten hatte und ich zu stolz war, um es zuzugeben.\n\nEs war an einem Dienstag, glaube ich. Ein regnerischer, grauer Dienstag in unserem kleinen Nest im Schwabental, wo sich jeder jeden kennt und Geheimnisse über die Hecken flüstern. Ich saß in der kleinen Wohnung über der Bäckerei, in der ich aufgewachsen war. Der Geruch von frischem Roggenbrot stieg immer noch durch die Fußbodenritzen, ein Geruch, der früher Sicherheit bedeutet hatte, jetzt aber nur noch an das erinnerte, was ich verloren hatte. Ich stand am Fenster und blickte auf die glänzende Straße hinab, als sein Auto vorfuhr. Ein schwarzer BMW, zu neu, zu laut für diese ruhige Gasse.\n\nMein Herz hämmerte gegen meine Rippen, nicht aus Angst, sondern aus reiner, aufregender Vorfreude. Zwei Monate. Nur zwei Monate kannte ich ihn, und doch fühlte es sich an, als hätte er eine Lücke in mir gefüllt, von der ich nicht einmal wusste, dass sie existierte. Nach dem Tod meiner Mutter vor zehn Jahren war ich zur Stütze meines Vaters geworden. Ich arbeitete im Dorfladen, kümmerte mich um seine Wäsche, um sein Essen, um seine Launen. Ich war seine Tochter, seine Pflegerin, seine beste Freundin. Bis Julian kam.\n\n„Er ist da“, rief ich, während ich mich vom Fenster wegstahl, die Hände im nervösen Zucken über meinen Bauch strich. „Ich hol die Jacke.“\n\n„Leni“, rief mein Vater Stefan aus der Küche. Seine Stimme klang nicht aufgeregt wie meine. Sie klang schwer, als hätte er die ganze Last der Welt auf seinen Schultern. Ich hörte, wie er die Kaffeetasse mit einem Klack auf die Tischplatte stellte. „Komm kurz her.“\n\nIch hielt inne. Ein Prickeln der Ungeduld schoss durch mich. Julian wartete unten. Er hatte mir versprochen, uns zu einem kleinen, feinen Italiener am Stadtrand zu nehmen, einem Ort, an dem ich noch nie gewesen war, voller Kerzenlicht und teurem Wein. „Vati, Julian kommt gerade erst…“\n\n„Nur kurz“, sagte er. Seine Stimme ließ keinen Widerspruch zu.\n\nIch seufzte und ging durch die schmale Diele. Die Tapete blätterte an den Ecken, die schwarzen Linien der Jahre waren in sie eingraviert. Ich trat in die kleine Küche ein, wo mein Vater am abgerundeten Holztisch saß. Er trug seine alte Wollpullover, den, den meine Mutter für ihn gestrickt hatte, und seine Augen waren von tiefen Falten umrahmt, die nie mehr verschwanden, seit sie fort war.\n\n„Setz dich“, sagte er und wies auf den Stuhl ihm gegenüber.\n\nIch ließ mich widerwillig fallen und verschränkte die Arme. „Vati, wirklich, wir sollten los…“\n\n„Ich habe heute mit dem Metzger gesprochen“, unterbrach er mich. Seine Augen fixierten meine, und mein Magen zog sich zusammen. Es war dieser Blick, dieser wissende, besorgte Blick, den ich nur zu gut kannte. „Er hat Julian gesehen, in Stuttgart. In einem Club. Mit Leuten, mit denen man sich nicht einlässt.“\n\nIch zuckte mit den Schultern und versuchte, kühl zu wirken, obwohl mein Puls in meinen Schläfen pochte. „Das ist sein gutes Recht, Vati. Er ist Single, er kann tun und lassen, was er will. Und was sollten Metzger wissen? Die wollen doch nur lästern.“\n\n„Es ist kein Lästern, wenn es die Wahrheit ist“, sagte er trocken. Er beugte sich vor, seine Hände ruhten auf dem rauen Tisch. „Sieh mich an, Leni. Dieser Mann, Julian… ich habe ein ungutes Gefühl. Wenn ich ihn im Dorfladen sehe, wie er die Leute anlächelt, jeder Einzelne, dann lächelt er nicht. Er präsentiert sich. Es ist eine Rolle. Und ich frage mich, warum.“\n\nDie Ungeduld schlug in Wut um, heiß und aufblähend in meiner Brust. „Und ich frage mich, warum du immer das Schlimmste annehmen musst!“ fuhr ich heraus, lauter als beabsichtigt. „Ist es dir peinlich, dass ich endlich jemanden habe? Dass ich vielleicht glücklich sein könnte? Muss ich immer die sein, die hier bleibt, um dich zu pflegen und dir Gesellschaft zu leisten?“\n\nDas war gemein. Es war fies und unreflektiert, und ich sah sofort, wie der Satz traf. Sein Gesicht erstarrte nicht, es sackte nur müde ein, als wäre ihm der Wind aus den Segeln genommen worden.\n\n„Ich will, dass du glücklich bist“, sagte er leise, und seine Stimme brach fast. „Aber ich will nicht, dass du blind in eine Gefahr läufst, nur weil du so verzweifelt auf der Suche nach einer Alternative zu diesem Leben bist.“\n\n„Ich bin nicht verzweifelt!“, schrie ich und rappelte mich auf. Die Stuhlbeine kreischten gegen den Boden. „Und du bist nicht der, der entscheidet, wer für mich gut ist! Ich bin fünfundzwanzig, kein Kind mehr!“\n\nIn diesem Moment klingelte es unten an der Tür. Ein heller, klarer Ton, der sich scharf in die angespannte Stille schnitt. Die Retterin. Julian.\n\n„Das ist er“, sagte ich, fest und abweisend. Ich wandte mich von meinem Vater ab, drehte mir die Fäuste in den Taschen meines Rockes. „Wir werden später darüber reden. Aber nicht jetzt. Nicht, während er unten wartet.“\n\nIch ging zur Tür, meine Schritte schwer und wuchtig auf den alten Dielen. Hinter mir hörte ich, wie mein Vater tief aufseufzte. Ein Hauch von Resignation. Doch als ich die Tür öffnete und Julian dort stand, in seiner schwarzen Jacke, den dunklen Haaren vom Regen befeuchtet, die blauen Augen, die sich so tief in meine zu versenken schienen, da vergaß ich meinen Vater. Ich vergaß den Metzger, die Gerüchte und die schwere Last der Vorsicht.\n\n„Hallo, Schatz“, sagte Julian mit dieser Stimme, die wie Seide über rauhen Stein strich. Er streckte eine Hand aus und legte sie sanft auf meine Wange. Seine Finger waren warm. „Du siehst ein bisschen aufgebracht aus. Alles okay?“\n\n„Ja“, log ich, während ich meinen Kopf an seine Hand presste. „Nur ein kleiner Streit mit Vati. Über nichts.“\n\nEr lächelte, und das Lächeln schien alle Schatten in der Diele zu vertreiben. „Komm, ich habe reserviert. Lass uns den Abend genießen. Keine Sorgen, keine Dörfler-Geschichten.“\n\nEr zog mich an sich, umarmte mich fest, und sein Geruch – nach kalter Luft, Zedernholz und etwas Undefinierbarem, das nach Macht roch – überflutete meine Sinne. Als wir die Treppe hinunterstiegen, schaute ich kurz zurück. Die Wohnungstür stand einen Spalt offen. In der Dunkelheit des Treppenhauses sah ich nur die Silhouette meines Vaters im Türrahmen, eine dunkle, traurige Gestalt, die uns nachschaute. Er hob keine Hand zum Winken. Er stand nur da, wie ein Wächter, der wusste, dass die Gefahr unaufhaltsam auf ihn zustürmte, während diejenige, die er beschützen wollte, freiwillig in ihren Käfig ging.\n\nIm Auto, während Julian den Motor startete und sanfte Jazzmusik aus den Lautsprechern strömte, schaute ich nicht nach hinten. Ich blickte nach vorne, in eine Zukunft, die er mir versprochen hatte. Eine Zukunft ohne Sorgen, ohne langweilige Dorfklatsch, ohne die Verantwortung für einen traurigen Mann in einer alten Wohnung.\n\n„Du hast recht“, sagte ich leise, als wir durch die nächtlichen Straßen fuhren, die Lichter der Kleinstadt zu einem fließenden Band verschwimmen ließen. „Keine Geschichten.“\n\nIch lehnte mich zurück, schloss die Augen und ließ mich von seinem Versprechen einhüllen. Ich dachte an die Worte meines Vaters, aber sie klangen wie ein fernes Echo, wie das Brummen eines Lastwagens, das man hört, aber ignoriert, weil es nicht von einer unmittelbaren Gefahr zu zeugen scheint.\n\nWir fuhren aus dem Dorf hinaus, vorbei an den vertrauten Feldern und Wäldern, die in der Dunkelheit zu undurchdringlichen Schwarzen Massen wurden. Ich öffnete die Augen und sah Julian an. Er blickte konzentriert auf die Straße, sein Gesicht im Licht der Armaturenbrettbeleuchtung halb beschattet. Er war so schön. So perfekt. Warum sollte er Gefahr bedeuten?\n\nWeil er Angst hatte? Weil er nicht wie wir war? Weil er ein Leben hatte, das ich nicht kannte?\n\n„Was denkst du?“, fragte er und nahm meine Hand, ohne den Blick von der Straße zu wenden. Er legte meine Hand auf seinen Oberschenkel. Seine Muskeln waren hart unter dem Stoff der Hose.\n\n„Ich denke…“, begann ich und zögerte, „ich denke, dass du recht hast. Dass wir uns nicht rechtfertigen müssen.“\n\n„Genau“, sagte er und drückte meine Hand. „Wir brauchen niemanden. Wir haben uns. Das reicht.“\n\nUnd in diesem Moment, als er diesen Satz sagte, fiel ein Schloss um meine Vernunft. Ich sperrte die Bedenken meines Vaters ein, ignorierte das Prickeln der Warnung, das in meinem Hinterkopf kribbelte, und übergab mich vollständig dem Gefühl der Zugehörigkeit. Wir fuhren in die Nacht hinein, weg von der Sicherheit, hin zu einer Liebe, die mich binden sollte, bis ich nicht mehr atmen konnte.\n\nDoch damals wusste ich das nicht. Damals wusste ich nur, dass seine Hand warm war, dass die Musik sanft war und dass die Aussicht auf eine Zukunft mit ihm heller leuchtete als die schwache Glühbirne in der Küche meines Vaters. Ich entschied mich für ihn. Ich entschied mich gegen den Mann, der mich aufgezogen hatte, der mir eine Heimat gegeben hatte, und ich folgte dem Mann, der mir nur eine Illusion verkaufte.\n\nAls wir am italienischen Restaurant ankamen, ein kleines, unscheinbares Lokal mit roten Laternen vor der Tür, hielt Julian an. Er schaltete den Motor ab, und plötzlich war es still. Tiefenstill. Er drehte sich zu mir um, nahm mein Gesicht zwischen beide Hände und sah mir lange in die Augen.\n\n„Leni“, sagte er ernst. Seine Stimme war flüstern, intim und absolut fordernd. „Du bist mir wichtig. Wichtiger als alles andere. Ich möchte, dass du mir vertraust. Egal was passiert. Egal wer dir was sagt. Du vertraust mir, ja?“\n\nSeine blauen Augen waren so intensiv, dass ich vergaß zu atmen. Ich nickte, weil es das Einzige war, was ich tun konnte. „Ich vertraue dir, Julian.“\n\n„Gut“, sagte er, und das Lächeln kehrte zurück, plötzlich und beinahe aufgesetzt. „Dann lass uns essen. Ich habe Hunger.“\n\nWir stiegen aus. Die Nachtluft war kühl und roch nach feuchtem Asphalt. Ich zog meinen Mantel enger um mich, während wir auf die Tür zugingen. Meine Hand glitt über die rauhe Jacke, die ich anhatte. Sie war eine Wahl. Ein Schild. Ich spürte die Schwere der Entscheidung auf meinen Schultern, aber ich trug sie leicht. Ich war gefallen für den Mann, der sagte, ich sei wunderschön, und für den Mann, der mich gegen meinen eigenen Vater verteidigte.\n\nWir traten in das warme, würzige Licht des Restaurants ein, und die Tür schloss sich hinter uns mit einem leisen Zischen. Draußen blieb die kalte Welt zurück, und für den Rest des Abends gab es keine Warnungen, keine Metzgergeschichten, keine düsteren Blicke aus alten Küchen. Es gab nur uns, Wein und das süße, berauschende Gefühl, sich selbst verloren zu haben, bevor man überhaupt wusste, dass man auf dem Weg war, sich zu finden.\n\nAber im Nachhinein, wenn ich jetzt in der Dunkelheit dieses Zimmers liege und auf das dünne Licht unter der Tür starre, sehe ich die Wahrheit. Ich sehe den Blick meines Vaters im Türrahmen, die Resignation, die Traurigkeit und das Wissen. Ich sehe den Moment, in dem ich mich für die Lüge entschied, für das Versprechen des goldenen Käfigs, und dagegen, im schlichten Holzhaus zu bleiben, wo die Wahrheit vielleicht schmerzte, aber mich niemals fesseln würde. Und ich verstehe jetzt, was er wusste. Ich verstehe, dass Gefahr nicht immer schreit. Manchmal lächelt sie. Manchmal flüstert sie Versprechen, während sie dir langsam das Messer in den Rücken schiebt. Ich lag still, während die Erinnerungen an jenen Abend mich umgaben wie Rauch, schwer und beißend, und wartete auf den Morgen, der kommen würde, ob ich wollte oder nicht.\nDie Kälte in dieser Halle nagt an meinen Knochen. Sie ist ein lebendiges Wesen, das sich in jede Fuge meines Körpers frisst und mir die Wärme entreißt, die mir einmal gehörte. Mein Rücken schmerzt von dem rauen Holz, auf dem ich sitze, und der Gestank von alten Ölfässern und etwas Chemischem, scharfem und beißendem, macht mich schwindlig. Ich starre auf meine Hände. Sie sind verschmutzt, die Fingernägel abgebrochen, die Haut rissig und rot. Das ist nicht meine Haut. Das ist die Haut einer Frau, die ausgelöscht wurde, ausgetauscht gegen eine Nummer, eine Ware, ein Objekt.\n\nWie lange bin ich schon hier? Tage? Wochen? Der Rhythmus meiner Gefangenschaft ist nicht in Stunden oder Tagen gemessen, sondern in dem Geräusch der schweren Tür, die sich am Morgen öffnet, und dem gleichen Geräusch, das sie am Abend wieder schließt. Es gibt kein Licht. Nur die Schwärze, die Augen anstrengt, bis sie schmerzen, und das gelegentliche Wackeln einer Öllampe, wenn Wärter kommen. Wärter. Männer mit stumpfen Gesichtern und harten Händen, die mir Essen bringen, aber nie mit mir sprechen. Sie sind die Grenze meines Universums. Und dann ist da Julian.\n\nMeine Gedanken fliegen nicht linear. Sie zucken, brannte und brennen, wie zerbrochene Glasscherben in meinem Kopf. Julian. Mein Mann. Der Mann, der meine Hand in seiner Hand gehalten hat, der mich liebkoste und schwor, meine Zukunft zu sein. Er hat mich hierhergebracht. Er hat mich verkauft.\n\nIch schließe die Augen, aber die Dunkelheit hinter meinen Lidern ist nicht weniger bedrohlich. Sie zwingt mich, zurückzugehen. Zurück zu dem Moment, an dem die Oberfläche brach und die darunter liegende Grausamkeit zum Vorschein kam.\n\nZwei Jahre. Zwei Jahre waren vergangen, seit ich Stefan, meinem Vater, in den Arm gefallen war und ihm gesagt hatte, er solle sich keine Sorgen machen. Zwei Jahre, in denen die Sonne schien, und ich glaubte, mein Leben habe endlich den richtigen Kurs eingeschlagen. Julian und ich lebten in einer kleinen Wohnung am Stadtrand. Sie war nicht groß, aber sie war neu, hell, mit Fenstern, die auf einen Garten blickten, den Julian für uns angepflanzt hatte. „Für dich“, hatte er gesagt, als er mir den Schlüssel überreichte. „Damit du weißt, dass ich an alles denke.“\n\nAber die Schatten krochen langsam näher.\n\nDas erste Jahr war süßes Honig. Er brachte mir Blumen mit, ohne jeden Anlass. Er kochte für mich, obwohl ich mir die Pfannen immer selbst abwaschen musste, und er lächelte dabei mit dieser besessenen Intensität, die mich schwindeln ließ. Doch im zweiten Jahr begann das zu ändern. Es war nicht plötzlich, es war wie langsame Erosion. Ein Felsbrocken, der unmerklich bröckelt, bis er eines Tages einfach wegfällt.\n\nEs begann mit Kleinigkeiten. Einmal, als ich Spargel putzte und er hinter mir in die Küche trat. Ich hatte versehentlich einen der langen Stangen zu kurz geschnitten. Ich lachte, ein leichtes, entschuldigendes Lachen. „Ups“, sagte ich.\n\nEr sagte nichts. Er stellte sich einfach hinter mich, nahm mir das Messer aus der Hand, hob mein Kinn mit einer festen Bewegung und sagte mit einer Stimme, die kalt und fremd war: „Niemals lachen, wenn du einen Fehler machst. Fehler sind das Resultat von Nachlässigkeit. Und Nachlässigkeit gefällt mir nicht.“\n\nEr sagte es so ruhig. So geordnet. Ich erstarrte. Das Lachen starb in meinem Hals. Ich nickte nur, verlegen und verunsichert. Ich dachte, ich hätte es verstanden. Ich wäre vorsichtiger. Aber es war nie genug.\n\nDann kam das Schreien. Meine Schreie. Seine Geschrei.\n\n„Hast du keine Augen im Kopf?“, riss es aus ihm heraus, als ich am Samstag mit dem Einkauf aus der U-Bahn stieg und ihm den Revier eine Stunde später aus Deutschland übergeben hatte. „Eine Stunde? Ich soll eine Stunde warten, während die Kartoffeln schlecht werden?“\n\nDie Kartoffeln. Sie waren perfekt. Ich hatte sie ausgesucht, sauber und fest. Aber seine Wut galt nicht den Kartoffeln. Sie galt mir. Ich stand in der Ermitte des Flurs, die Hände um die Einkaufstütenklammern, während er vor mir stand, die Hände in die Hüften gestemmt, der Kiefer angespannt, die Blutadern an den Schläfen pulsierend.\n\n„Ich dachte, ich hiele die U-Bahn“, stotterte ich. „Die war voll, Julian.“\n\n„Voll ist keine Entschuldigung!“, brüllte er, und sein Gesicht war nur noch eine Maske der Zornes. „Du bist unzuverlässig! Immer unzuverlässig!“\n\nSpäter, als die Stille zurückgekehrt war, saß ich im Bad auf dem kalten Fliesenboden und weinte leise. Die Worte hallten in mir nach. Unzuverlässig. War das wahr? Ich spürte ein brennen in meiner Brust, einen stechenden Schmerz, der aus dem Unerklärlichen entstand. Ich wusste nicht, was ich falsch gemacht hatte. Ich versuchte alles, um ihn glücklich zu machen. Ich kochte sein Lieblingsessen, wischte den Staub jeden Morgen, ließ seine Wäsche riechen wie den Frühling, und doch war es nie genug. Die Verzweiflung machte mich kleiner, unterwürfiger. Ich entschuldigte mich für Dinge, die nicht meine Schuld waren. Ich biss mir auf die Lippen, um nicht zu weinen, wenn er sein Gesicht verfinsterte, weil das Licht in der Küche zu hart war, oder weil das Wasser aus der Armatur zu lange brauchte, um warm zu werden.\n\nAber gelegentlich, immer noch in den seltenen Momenten, wo das Monster schlief, war er wieder der alte Julian. Er nahm mich in den Arm, küsste meine Stirn und flüsterte Worte der Liebe, die so süß waren, dass ich die bösen Stunden vergaß. „Ich liebe dich, Leni“, sagte er dann. „Du bist mein Alles. Ich weiß, dass ich manchmal streng bin, aber ich mache es nur, weil ich dich behüten will. Weil ich dich nicht verlieren will.“\n\nUnd ich glaubte es. Jedes Mal glaubte ich es. Das war die größte Lüge von allen. Die Lüge, die ich mir selbst erzählte.\n\nIch weiß nicht, wie ich in diesen Transporter geworfen wurde. Es war ein Morgen. Ein Dienstag, glaube ich. Ich war erschöpft von einer durchschlafenen Nacht, in der Julian von Katzen geträumt hatte und stundenlang unruhig umher war. Der Parkplatz der Wohnung war leer, die Kälte des Novembers kroch durch meinen Mantel. Er stand am Wagen, einen schwarzen SUV, wie er sie immer fuhr. Sein Lächeln war breit, übermütig fast.\n\n„Überraschung“, sagte er. „Mach schneller. Ich habe einen Termin.“\n\n„Ein Termin? Jetzt?“, fragte ich, während ich mich in den Sitz setzte. Der Geruch von Leder war plötzlich überwältigend.\n\n„Ein Überraschungstermin“, korrigierte er und startete den Motor. „Etwa eine Shopping-Tour in der City? Dich zu verhätscheln? Du hast es dir doch verdient.“\n\nDer Gedanke an Shopping, an eine kleine, schmückende Geste von ihm, war wie ein Rettungsanker. Ein Beweis, dass alles wieder gut war, dass ich nicht ständig am Rande des Abgrunds wandelte. Ich lächelte dankbar. „Wow. Julian, das ist… wirklich eine Überraschung.“\n\n„Nur warte ab“, murmelte er und legte eine Hand auf meinen Oberschenkel. Seine Hand war schwer und warm.\n\nWir fuhren aus der Stadt hinaus. Aus den vertrauten Vorstadtstraßen hinaus in ein Industriegebiet. Ich schaute aus dem Fenster, wo die Läden und Cafés durch eintönige Betonhallen und vergitterte Fenster ersetzt wurden. Ein Prickeln der Ungereimtheit begann in meiner Brust.\n\n„Julian“, sagte ich leise. „Das ist nicht der Weg zur City.“\n\nEr riss meinen Blick nicht von der Straße. „Ich habe einen anderen Weg genommen. Um den Verkehr zu umgehen.“\n\nAber es war kein Verkehr. Es war nicht einmal Mittag. Wir fuhren durch eine Wüstenlandschaft aus Beton und Verlassensein. Je weiter wir fuhren, desto enger wurde mein Hals. Die Worte meines Vaters, verblasst und neu, schossen mir durch den Kopf. *Ein ungutes Gefühl. Jemand, der dich verloren will.*\n\n„Julian“, wiederholte ich, jetzt mit einer Prise von Angst in meiner Stimme. „Das hier ist nicht der Weg.“\n\nEr drehte sich mir plötzlich zu. Sein Lächeln war verschwunden. Er war ersetzt durch einen kalten, unleugbaren Ausdruck. Eine Maske der totalen Gleichgültigkeit. „Stille“, sagte er, und die Stimme war nicht mehr die seines Mannes. Sie war die Stimme eines Fremden. „Du fragst zu viel.“\n\n„Aber ich verstehe nicht“, flüsterte ich, und mir wurde schwindelig. „Du sagtest Shopping…“\n\n„Ich sagte, was du hören wolltest“, schnitt er mich ab. „Du warst immer so leicht zu lenken. Immer so vertrauensselig. Es war fast langweilig.“\n\nDer Schmerz traf mich wie eine physische Wucht. Es zog mir den Atem weg. Ich starrte ihn an, suchte nach dem Mann, den ich geliebt hatte, nach den blauen Augen, die mir einst so viel Zuneigung gegeben hatten. Ich fand nur Eis. Klares, bösartiges Eis.\n\n„Du…“, mein Hals spann sich zu, „du hast das alles gespielt? Die letzten zwei Jahre?“\n\nEr lachte. Kurz und scharf. Ein Geräusch, das sich wie Splitter in meinem Herz anfühlte. „Gespielt? Nein, es war Investition. Zeit, Geduld, Emotionen. Ein Mönch, der auf ein Stück land warten muss, durchbricht nicht die Mauer, wenn er es eilig hat. Er schmiegt sich an sie an, lässt den Moos wachsen, bis der Stein mürbe ist. Dann stößt er einfach.“\n\n„Stück Land?“, wiederholte ich mechanisch. „Ich bin kein Stück Land, ich bin ein Mensch!“\n\n„Für den nächsten Zweck“, sagte er gleichgültig und schaute wieder nach vorne. „Leider bist du für den eigentlichen Markt unbrauchbar geworden. Deine Loyalität zu diesem alten Mann daheim ist zu stark. Du bist zu … moralisch. Aber für die Großen da drüben, die keine Skrupel kennen und sich über andere ausbreiten wollen, ist ein Vormund, der sich anschleicht, goldwert. Du bist die Eintrittskarte, Leni.“\n\n„Vormund?“, mein Herz hämmerte wild, ich dachte, es würde platzen. „Du redest in Rätseln! Mach mir einen klaren Vorwurf, was vor sich geht!“\n\nEr schwieg. Wir fuhren in eine gewaltige Lagerhalle ein, deren Rolltor automatisch hinter uns schloss. Der Klang war endgültig, wie der Schlag einer Gewehrschulter. Ich sprang auf, greifte den Türgriff, zog, rüttelte, aber er war gesperrt. Von außen.\n\n„Julian!“, schrie ich, während er ausstieg. „Öffne die Tür! Lass mich raus!“\n\nEr ging zur Seite des Autos. In der Schwärze der Halle standen zwei Männer. Große Männer, schwer in der Statur, mit gealterten Gesichtern und tätowierten Armen, die unter ihren Jacken hervorsahen. Sie sprachen nicht. Sie standen nur da, ihre Augen verfolgten meine Bewegungen, als wären sie Jäger und ich die Beute.\n\nJulian ging auf sie zu. Ich hörte etwas von ihnen reden. Worte. Zahlen. Eine Transaktion. Dann sah ich, wie Julian eine Hand über das Dach des SUVs legte, wie er von einem der Männer einen Umschlag in die Hand gedrückt bekam. Der Umschlag war dick. Papierdick.\n\nUnd in diesem Moment, als ich das anfassen von Umschlägen, die Papier auf Papier kratzten, wurde alles klar. Jeder Komplott, jede rätselhafte Geste, jeder wütende Ausbruch, jeder widersprüchliche Liebesbeweis – es fiel alles an seinen Platz. Er war kein Mann, der mich liebte. Er war kein Mann, der mich schützen wollte. Er war ein Händler. Ein makler. Und ich war die Ware.\n\n„Du“, flüsterte ich, als er wieder zum Auto kam. Er öffnete meine Tür. Ich zog mich nach hinten, meine Füße stießen gegen die Armaturen. „Du verkauft mich.“\n\nEr beugte sich ein, sein Gesicht so nah, dass ich seinen Atem spüren konnte, der nach Minze und harter Wahrheit roch. „Ich gebe dich an die nächste Stufe weiter“, korrigierte er. „Es ist nicht persönlich, Leni. Es ist ein Geschäft. Und du bist ein sehr gutes Geschäft gewesen.“\n\nDann griff er nach mir. Ich zappelte, krallte mich an der Sitze fest, schrie um Hilfe, aber meine Schreie verloren sich in der riesigen, hallenden Halle. Seine Hände waren stark, unnachgiebig. Er zog mich heraus, mein Kopf schlug gegen den Türrahmen, ein stechender Schmerz schoss durch mich hindurch. Ich fiel auf den rauen Betonboden, schmerzte, die Knien bluteten.\n\n„Sei ruhig“, befahl er, und einer der Männer trat vor, nahm einen Stück Stoff, riß ihn von einem alten Sack, rollte ihn zu einem groben Knoten. „Das wird nicht lange dauern.“\n\n„Julian, bitte!“, schrie ich, die Tränen brannten in meinen Augen. „Ich liebe dich! Ich verzeihe dir alles! Wir können gehen! Lass uns einfach gehen!“\n\nEr bückte sich und sah mich an. Sein Gesicht war eine Maske der Skepsis. „Liebe?“, spuckte er das Wort aus, als wäre es Ekel. „Du bist eine Naive. Deine „Liebe“ war der Plan. Nichts weiter. Warum sollte ich aufhören, wenn es so gut funktioniert hat?“\n\nEr nickte dem anderen Mann zu, der den Stoff über meinen Kopf schob. Ich riss ihn hoch, atmete hechelnd, aber der Mann war stärker. Der Knoten wurde hinter meinem Kopf festgezogen. Der Geschmack von Staub und altem Jute war widerlich. Ich versuchte zu schreien, aber der Stoff biss sich in meine Kehle, erstickte den Laut zu einem verzweifelten Würgen. Panik, eiskalt und klares, überkam mich. Die Halle schwebte, ich fühlte mich schweben, meine Hände wurden hinter meinem Rücken gefesselt, der Knoten war so eng, dass ich kaum Luft bekam.\n\nIch sah Julian zum letzten Mal. Er stand da, die Hände in den Hosentaschen, und beobachtete die Prozedur mit einem Ausdruck langweiliger Effizienz. Er zählte das Geld, das der Mann ihm überreichte, und er zählte es sorgfältig, während ich vor ihm lag, gefesselt, erstickt, entmenschlicht. Er schaute nicht zu mir. Er schaute auf das Geld.\n\nDann wurde mein Blick von der Hand eines Mannes blockiert, der mich in die Höhe zog. Meine Füße fanden keinen Halt. Ich schwankte, verlor das Gleichgewicht. Der Knochen meiner Schienbeine schmerzte, als er gegen die harte Kante eines Metaalladtischs schlug. Ein scharfer, weißer Schmerz durchzuckte mich. Aber ich konnte ihn nicht ausdrücken. Ich konnte nur hecheln, erstickt, gefesselt.\n\n„Gut“, hörte ich Julians Stimme, fern und distanziert. „Bring sie zum Transport. Ich habe einen weiteren Termin.“\n\nIch wurde geschleppt. Die Füße schürften über den rauen Beton. Die Illusion zerrann in Quedern. Das Glück war eine Fassade. Die Liebe eine Rechnung. Mein Vater hatte recht gehabt. Ich hatte mich selbst betrogen, und der Preis dafür war meine Freiheit, meine Würde, meine Menschlichkeit.\n\nAls ich in das dunkle, stickige Innere eines Transporters geworfen wurde, wusste ich es. Julian war kein Retter gewesen. Er war der Wolf, der sich in das Schafskostüm gehüllt hatte, um in den Stall zu gelangen. Und ich, die blöde Schaf, hatte die Tür aufgehalten.\n\nUnd jetzt, in dieser dunklen Halle, lebe ich in der Wahrheit. Meine Augen tun weh, aber sie sind offen. Ich versuche zu atmen, die Luft ist dünn und schwer. Jeder Atemzug erinnert mich an den Knoten im Rachen, an die Hände, die ihn festzogen. Ich bin nicht mehr Leni, die Tochter des Bäckers, die Frau von Julian. Ich bin eine Ware. Ein Objekt. Und irgendwo da draußen, in der Welt der Sonne und der luziden Zahlen, rechnet mein Mann ab für eine weitere Lieferung.\n\nDie Dunkelheit schließt sich über mir zusammen, doch die Tränen fließen. Sie sind mein Einziger Trost. Weinen, ohne gesehen zu werden, würgen, ohne gehört zu werden, leiden, ohne aufhören zu müssen. Das ist mein Leben jetzt. Und es wird nicht aufhören, bis er mich wieder benutzt oder bis der Preis bezahlt ist. Was immer das bedeutet.\n\nIch drücke meine Knie an meine Brust, wünschte, ich könnte in eine so kleine, unsichtbare Kugel zusammenrollen, dass ich nicht mehr zu finden wäre. Aber hier gibt es kein Entkommen. Nicht von den Männern mit den schweren Händen. Nicht von dem Echo von Julians Lachen. Nicht von der Wahrheit, die wie ein kalter Stein in meinem Bauch liegt: Ich war geliebt, um meinen Preis auszuhandeln. Und jetzt bin ich da, wo die Liebe endet und das Geschäft beginnt.\n\nDie Erinnerung an das Klarhelle Licht der Hochzeit, an die Lügen, die er sagte, wie „für immer“, sind zu nichts geworden. Sie sind zu Asche in meinem Mund. Ich spucke sie aus, aber der Geschmack bleibt. Bitter und verloren. Und in der bleichen, kalten Dunkelheit dieser Nacht, die keine Tage mehr zählt, wirke ich nicht mehr als Frau, die wartet. Ich wirke als Frau, die zählt, wie viele Stunden oder Tage oder Wochen noch bleiben, bevor alles schlimmer wird oder aufhört.\n\nAber in mir regt sich eine kleine, verdorbene Hoffnung. Nicht auf Julian. Nicht auf Rettung. Sondern auf Erinnerung. An meinen Vater. An das Gefühl von Sauberkeit und Wärme. Und ich schwöre mir, in der Stille der Dunkelheit, dass ich, wenn ich jemals wieder aus dieser Schwärze herauskomme, niemals wieder ein Stück Land sein werde. Nie wieder.\n\nDoch für jetzt ist die Dunkelheit mein einziger Freund. Und ich lebe in ihr, in diesem Moment, der für immer zu sein scheint, während das Warten beginnt.\nDer Wind, der mich am Bahnhof angebläst hat, ist wie ein Stich in die eingefrorenen Glieder. Er schneidet durch meinen abgetragenen Mantel, durch die Löcher in meinen Strümpfen, durch jede Faser meines Körpers, der Monate in der Dunkelheit verbracht hat. Das ist das erste echte Gefühl seit ewigen Zeiten, und es tut weh. Es reißt mich aus der erstarrenden Hülle der Passivität, in die ich mich geworfen hatte. Ich atme ein, und die Kälte verbrennt meine Lunge. Aber Gott, wie schmeckt die Luft!\n\nIch stehe am Rande des verfallenen Bahnhofshofs, in dem nur noch ein einziges Auto abgestellt ist, ein grauer Golf, der auf den rauen Stich einer Zigarette zu warten scheint. Vor mir liegt mein Vater. Stefan. Er steht direkt neben dem offenen Beifahrertür, das Gesicht im Wohllicht der grauen Dämmerung gezeichnet. Seine Augen sind tief in die Furchen eingebettet, die ich jetzt erst richtig sehe. Er ist gealtert. Wuchtig gealtert.\n\n„Vati“, flüstere ich. Die Stimme bricht im Mittelsatz, ein Geräusch wie zerbrochenes Glas. Ich will auf ihn zustürmen, aber meine Beine, diese schwachen, zitternden Dinge, die mich tragen, weigern sich. Sie sind zu schwer. Ich bin zu schwer.\n\nEr braucht keine Einladung. Er dehnt einen Arm aus, und in diesem Moment sehe ich alles in ihm. Ich sehe die Tage, die er mit Verzweiflung verbracht hat, die Stunden, die er vor der Polizeistation verbracht hat, die Menge an Glauben, die er in meine Rückkehr gelegt hat, obwohl er sie nicht verdient sah. Er kommt auf mich zu, seine Schritte wuchtig und bestimmt, und er schließt mich in einen Griff, der so fest ist, dass mir fast die Luft wegbleibt. Aber ich kämpfe nicht. Ich drücke mich gegen ihn, wie ein Kind, das nach Monaten endlich die Wärme der eigenen Mutter sucht.\n\n„Leni“, er wisperl, mein Name ist ein Gedicht in seinem Mund. „Meine kleine Leni.“\n\nIch weine. Es ist das Einzige, was ich noch kann. Die Tränen fließen nicht elegant; sie würgen sich aus mir, feucht und salzig, und verbinden sich mit den Schmutzspuren auf meinem Gesicht. Ich weine für die Monate der Dunkelheit, für die Tage der Arbeit im Saal der Fässer, für die Nächte, in denen ich mit gekreuzten Beinen auf dem kalten Boden saß und die Tür beobachtete, die sich nie öffnete. Und ich weine für die Lüge. Für die zwei Jahre der goldenen Käfige und der Lügen, die ich mir selbst aufgesetzt habe.\n\n„Ich kann nicht mehr“, stottere ich gegen seine Schulter. Der Stoff seines Mantels riecht nach Staub, nach Furcht, aber auch nach Safe. „Ich dachte, ich würde nie wieder hier sein.“\n\n„Ich wusste, dass du wirst“, sagt er, und seine Stimme ist fester geworden, voller Entschlossenheit. „Ich habe nicht aufgegeben. Ich habe jeden Tag gesucht.“\n\nEr löst mich etwas, um mir ins Gesicht zu schauen. Seine Hände liegen schwer auf meinen Schultern, als würde er mich aufrecht halten. „Wie war es?“, fragt er leise. „Wusste er… wusste er, wer er war?“\n\nDie Frage hat zwei Gesichter. Ich nicke, ein Zuckungen, die mir fast den Hals bricht. „Ja. Er hat es mir gesagt. Er hat mich verkauft. Er hat Geld bekommen.“\n\nMein Vater schließt die Augen für einen Moment. Sein Gesicht verhärtet sich zu einer Maske des Hasses, einen Ausdruck, den ich in zwanzig Jahren nie bei ihm gesehen habe. „Ich werde ihn zerreissen“, brüllt er, und seine Stimme hallt über den leeren Bahnhofshof. „Ich schwöre dir, ich werde ihn für das, was er dir angetan hat, zur Rechenschaft ziehen.“\n\n„Nein, Vati“, sage ich, und ich drehe mich von ihm ab, schüttle den Rücken an. „Nein. Nicht für mich. Für andere. Er ist nicht der Einzige. Es sind… es sind andere da. Im Haus. Mehrere.“\n\nMeine Augen wenden sich dem Golf zu. Ein Mann steigt aus dem Fahrersitz. Er ist in einem langen Mantel, sein Gesicht ist hart, aber seine Augen sind müde. Ein Fremder.\n\n„Das ist Karl“, erklärt mein Vater. „Ein alter Freund der Polizei. Er hat dir helfen müssen, aus der Zone zu kommen. Wir müssen noch von hier verschwinden.“\n\nIch nicke, ohne viel zu sagen. Jeder Schritt, den ich jetzt mache, ist ein Schritt in ein neues Leben, das nicht mehr wie früher sein wird. Wir setzen uns in das Auto. Die Scheiben sind beschlagen, und die Kälte dringt langsam ein. Karl startet den Motor und fährt langsam los, als wäre das Rennen ein Formularkreis. Wir fahren nicht in unser altes Dorf, sondern in eine Richtung, die mir fremd ist.\n\nDie Landschaft ist grau. Das ist alles, was ich registrieren kann. Grauer Himmel, grauer Asphalt, graue Wälder. Ich starre aus dem Fenster und versuche, meinen Gedanken Struktur zu geben. Die Zeit, die im Haus verbracht wurde, war nicht in Tagen oder Wochen gemessen, sondern in repetitiven Zyklen. Das Erwachen, das Warten, das Essen, das Warten, das Geschirr waschen, das Warten. Es war eine Erstarrung. Nur die Stimme des Mannes, der mich hielt, erinnert an Menschlichkeit. Einmal, als ich mich übergeben hatte, hatte er mir mit einem Lappen geholfen, der so rau wie Sandpapier war. Dann hatte er gesagt: „Atme langsam. Atme durch die Nase, raus durch den Mund. Denke an etwas Schönes.“ Ich hatte gefragt, was schön ist. „Meine Mutter“, hatte er gesagt, und er hatte ein Bild aus seiner Jackentasche gezogen. „Sie backt Apfelkuchen.“\n\nWir sahen uns nach dieser Begegnung nicht wieder. Aber diese Worte, dieser Apfelkuchen, das Bild der Mutter, der jeden Tag einen Kuchen backt, für die war er so wichtig – das war der Rettungsanker. Das war der Moment, in dem ich verstand, dass selbst diese Männer, die mich hielten, etwas hatten, für das sie lebten.\n\nUnd es war das Bild dieses Mannes – des Wächters –, der mir am vierten Morgen, im dichten Dämmerlicht, die Tür geöffnet hatte. „Gehen Sie“, flüsterte er. „Drei Uhr. Die wachen abwechslungslos. Heute bin ich dran. Die Hintertür führt zum Wald. Läuft nicht wie ein Wahnsinniger. Suchen Sie den Hauptweg. Und…“ Er hielt inne. „Sagen Sie niemandem von mir.“\n\nIch hatte gerast, hechelnd, meine Füße, die Monate keine ruhige Stunde erlebt hatten, trippelten über rauhe Steine. Der Schmerz war furchtbar. Die Angst klemmte mir den Kehlgang. Aber ich gelaufen. Bis zu dem Weg, wo ein Auto wartete. Karl. Er war nicht freundlich. Er war effizient. „In den Auto“, sagte er. „Knie, Griff an die Hände. Wir fahren.“ Und dann: „Dein Vater hat gezahlt. Er hat nicht aufgegeben.“\n\nDas habe ich nicht verstanden. Gebürgt? Warum und wofür? Aber ich fügte mich. Ich legte meinen Kopf auf das Knie der Passagiersitze und schloss die Augen, bis der Schmerz von das Fahren wegging.\n\nJetzt fährt uns Karl durch eine Stadt, die mit unserer Heimat nichts zu tun hat. Ein Rauch aus Schornsteinen steigt grau in den grauen Himmel. Die Wände der Häuser sind mit Graffiti besprüht. Es ist eine fremde Welt.\n\n„Wir kommen bald an“, sagt Karl, und er wirft einen Blick in den Rückspiegel. Seine Augen halten mein Blick. „Du musst bereit sein. Die Polizei wird dich interviewen. Erzähl ihnen alles. Jedes Detail. Wann, wo, wie er aussah. Wie die anderen aussahen. Alles.“\n\nIch nicke. „Werden sie Julian fangen?“\n\n„Wir haben einen Haftbefehl“, sagt mein Vater. Seine Stimme ist kalt. „Er ist heute morgen in seiner Wohnung verhaftet worden.“\n\nDie Nachricht trifft mich wie ein Stich. Nicht weil ich für ihn trauere, sondern weil die finale Realität mich nun erreicht. Es ist kein Albtraum mehr, der sich verschwindet. Es ist die Realität, die Nachrichten, die Verhaftung, das Ende der Rolle, die ich vier Jahre lang in meinem Leben gespielt habe. Die Frau, die glaubte, sie sei geliebt. Die Tochter, die ihren Vater zurückließ. Die Ware, die gekauft wurde.\n\n„Und…“, ich zögere. „Gibt es mehr? Bei ihm?“\n\nKarl seufzt. „Ja. Es ist ein Netzwerk. Sie haben ihn nach Monaten durch einen Zufall entdeckt. Ein Informant. Er war nicht nur ein Fänger, er war eine Führungskraft. Er hat mehrere Frauen und Männer… verschoben. Wir wissen nicht, wie viele. Er hat Lobs von sich gemacht, falsche Identitäten. Er hat dich nicht verkauft an die erste, beste Gruppe, Leni. Er hat dich… vermarktet. An den Höchstbietenden. Das ist das, was so lange gedauert hat.“\n\nMein Körper zittert, und ich umklammere meine eigenen Arme, drücke sie fest gegen meine Brust. Jede Berührung erinnert mich an den Mangel an Kontrolle, die er mir gegeben hat. „Ich war ein Geschäft“, flüstere ich. „Er sagte mir das im Auto, direkt bevor er mich fesselte. Ich war ein Geschäft.“\n\n„Nein“, sagt mein Vater und legt eine Hand auf meinen Schoß. Die Hand ist warm. „Du warst nie ein Geschäft. Du warst meine Tochter. Und er hat dich ausgenutzt. Aber jetzt ist es vorbei.“\n\nWir verlassen die Stadt und fahren durch ein ländliches Gebiet, das langsam anfängt, gelb und grün zu werden, eine kleine Oase in der grauen Saison. Das Auto schwingt sanft. Ich schlafe nicht, aber ich schweige, lasse die Gedanken wirbeln. Ich sehe Julian in seinen Tagen, die goldene Zeit. Ich sehe die Blumen. Ich sehe die strengen Gesichter, die er manchmal annahm. Ich sehe ihn, wie er über die Landkarte am Wand verstreut, dunkle Linien zog, die ich damals für Städte hielt, die er besuchen würde, aber die in Wahrheit Waren oder Grenzen waren. Ich sehe die Mannen, die er traf, die Handshake, die so plump und unpersönlich waren, und die er als „Geschäftsfreunde“ bezeichnete.\n\n„Ich hätte hören sollen“, sage ich schließlich, als das Auto in einer kleinen Straße abbiegt, an grünen Tannen vorbeifährt. „Deine Warnungen. Ich habe dich angebrüllt. Ich habe dich zurückgelassen.“\n\n„Das ist vorbei“, sagt er wieder, und diesmal klingt es fast wie eine Vergebung. „Du hast es durchgemacht. Du hast überlebt. Das ist das Wichtigste.“\n\nWir fahren durch ein kleines Dorf, das uns ähnlich wie unser altes sieht, aber keine Bäckerei hat, keine vertrauten Gesichter. Es ist eine Neuanfänglichkeit. Das Auto hält vor einem unscheinbaren Einfamilienhaus, gelb verputzt, mit einem kleinen Garten, in dem noch nicht viel wächst. Karl schaltet den Motor aus.\n\n„Hier ist sicher“, sagt er. „Für die nächsten Tage. Bis alles geklärt ist. Ich bin direkt nebenan, wenn ihr mich braucht. Ruht euch aus. Es wird schwer.“\n\nIch blicke auf. Das Haus ist nicht groß, aber es ist ein Haus. Es hat Fenster, die nach draußen zeigen. Es hat eine Kachel vor der Tür. Ich steige aus, rieche an der Frischluft, die nach Nadeln und feuchter Erde riecht. Sie ist wie ein Seifenwasser für die Seele. Mein Vater kommt an meiner Seite und legt mir den Arm um die Schultern. Wir gehen die Steine zur Tür hinauf. Er greift nach dem Schlüssel, dreht ihn auf. Die Klinke knarrt. Die Tür öffnet sich zu einer kleinen, aber sauberen Halle. Es ist steril, aber es ist sicher.\n\n„Komm“, sagt er und zieht mich hinein. „Geh in die Küche. Ich mache dir Tee. Das erste, was du wieder tun musst, ist etwas mit deinen eigenen Händen genießen.“\n\nIch folge ihm, Schritt für Schritt. Jeder Schritt auf dem Holzboden ist ein Bestätigung. Ich bin da. Ich bin da. Die Küche ist weiß und sauber. Er schreitet direkt zur Kaffeemaschine und füllt Wasser. Ich lehne mich gegen den Tisch, berühre den kalten Metall mit meinen Fingern. Es fühlt sich real an. Alles fühlt sich plötzlich real an.\n\nWir trinken Tee in Stille. Aber die Stille ist anders. Hier ist die Stille friedlich. In der Halle war sie bedrückend. Ich spüre, wie die Härte in meinem Körper nachlässt, wie ich anfange, in den Stuhl zu sinken, anstatt auf ihm zu sitzen.\n\n„Vati“, sage ich und halte die Tasse in beiden Händen, um sie nicht zu verlieren. „Was wird jetzt passieren? Mit mir? Mit uns?“\n\nEr schaut mich an, die Tasse im anderen Hand, die Augen klar und gegenwärtig. „Zuerst: Du wirst dich ausruhen. Du wirst essen. Du wirst wieder Fleisch an deinen Knochen haben. Dann: Wir sprechen mit der Polizei. Wir sagen alles. Wir helfen, das Netzwerk aufzudecken, soweit wir können. Und dann… dann leben wir. Wir ordnen das Chaos neu. Wir bauen ein neues Leben, das sicher ist und offen. Und Julian wird das seine verlieren. Sowohl das gefälschte als auch das echte, wenn man es so nennen darf.“\n\n„Ich habe Angst, dass ich nie wieder vertrauen kann“, sage ich, und mein Hals spannt sich zusammen. „Zu jedem Mann, der mit mir redet. Zu jedem Kellner. Zu jedem Fremden auf der Straße.“\n\n„Du musst nicht jedem vertrauen“, sagt er ruhig. „Du musst nur den lernen, der es verdient hat. Ein Schritt nach dem anderen. Aber zuerst bin ich da. Ich bin dein Vater. Ich war nicht gut genug, dich vor dem Mann zu beschützen, aber ich bin hier, um dich wieder zusammenzufügen.“\n\nEr steht auf und umarmt mich wieder. Diesmal ist sie sanfter. Ich lege den Kopf auf seine Schulter und schließe die Augen. In meinem Kopf sehe ich das Haus in der Dunkelheit. Ich sehe die Männer. Ich sehe Julian, wie er zählt. Dann sehe ich das Gesicht des Wächters, den Apfelkuchen, die Mutter. Und dann, langsam, schiebe ich Julian in einen Hintergrund, aus dem er niemals wieder herauskommt. Er ist nicht mehr der Zentrum meiner Geschichte. Er ist der Schatten, der weicht, wenn das Licht zurückkehrt.\n\nAber das Licht ist nicht hell. Es ist das schwache, graue Licht des Morgens, nach einer langen Nacht. Und es ist genug. Es ist mehr, als ich gehofft hatte.\n\n„Ich möchte schlafen“, sage ich. „Ich habe nicht geschlafen, seit… seit sehr lange.“\n\n„Schlaf“, sagt er und weist auf das Wohnzimmer. Dort steht ein Sofa, frisch bezogen. „Ich bin hier. Ich werde aufwachen, wenn du wach bist.“\n\nIch lege mich auf das Sofa. Die Kissen sind weich, der Teppich unter meinen Füßen ist sanft. Ich schließe die Augen, aber die Bilder ziehen weiter. Die Halle. Julian. Der Fessel. Dann die Flucht. Das Warten. Das Auto. Die neue Straße. Und endlich das Sofa. Das ruhige Sofa.\n\nIch höre einen Regen. Ein sanftes Prasseln an das Fenster. Ein seltsames, beruhigendes Geräusch. Ich bin nicht mehr allein. Ich bin nicht mehr gefangen. Ich bin Leni, und ich bin sicher.\n\nDoch noch gibt es keine letzte Ruhe. Noch immer schweben die Fragen im Raum. Wurden sie alle gerettet? Was passiert mit dem Netzwerk? Was wird aus der Polizei-Aussage? Und wie lange wird es dauern, bis das Zittern in meinen Händen aufhört?\n\nAber für jetzt, in diesem Moment, während der Regen niedergeht und der Tee in meinem Magen warm ist, erlaube ich mir, den Gedanken an Julia, der die Lüge war, zu ignorieren. Stattdessen erlaube ich mir, den Gedanken an den Mann mit dem Apfelkuchen, an den Vater, der nicht aufgab, an das Haus mit dem gelben Verputz, das werden. Weil das die Wahrheit ist. Und Wahrheit, auch wenn sie noch so schwer zu tragen ist, ist ein Fundament. Von dem aus ich neu beginnen kann.",
+          "Id": "29",
+          "Source Video URL": "https://www.youtube.com/watch?v=HTMTSa9V3MI",
+          "Channel Table Name": "mzoriircxbwahk8",
+          "Channel Base Name": "pvnruzye7rnwmqu",
+          "Project Name": "from-grief-to-strength-a-daughters-journey",
+          "Videos Folder Path": "German/RememberAndForgive/path",
+          "Storage Bucket": "youtube-assets-storage-bucket"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "versionId": "1cebb71d-fa46-44b7-824f-4219ba26c34e",
+  "activeVersionId": "1cebb71d-fa46-44b7-824f-4219ba26c34e",
+  "triggerCount": 0,
+  "shared": [
+    {
+      "updatedAt": "2025-12-28T15:49:25.351Z",
+      "createdAt": "2025-12-28T15:49:25.351Z",
+      "role": "workflow:owner",
+      "workflowId": "K5j9SBgtP3AoiKIO",
+      "projectId": "M3enN1bS40Alk4VU"
+    }
+  ],
+  "activeVersion": {
+    "updatedAt": "2026-01-19T04:04:18.980Z",
+    "createdAt": "2026-01-19T04:04:15.928Z",
+    "versionId": "1cebb71d-fa46-44b7-824f-4219ba26c34e",
+    "workflowId": "K5j9SBgtP3AoiKIO",
+    "nodes": [
+      {
+        "parameters": {
+          "inputSource": "passthrough"
+        },
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.1,
+        "position": [
+          -144,
+          16
+        ],
+        "id": "3016f582-23bc-40a1-8b47-a1dccbfd9b94",
+        "name": "trigger"
+      },
+      {
+        "parameters": {
+          "jsonSchemaExample": "[\n  {\n    \"thumbnail_text\": \"Sohn meldet sich nach 13 Jahren Funkstille: „Als dein Sohn steht mir ein Teil des Lottogewinns zu!“\",\n    \"title\": \"Sohn fordert Erbe nach 13 Jahren Funkstille – dann zeige ich ihm die Wahrheit!\",\n    \"image_prompt\": \"Cinematic scene of a shocked älterer Mann in seinem Wohnzimmer, hält ein knitteriges Lottoticket in der Hand, während ein erwachsener Sohn ihm wütend gegenübersteht; dramatische Spannung, enger Bildausschnitt auf ihre Gesichter, klares emotionales Unbehagen; warme Innenbeleuchtung, leichte Vignette, realistisches Fotolook; Hintergrund leicht unscharf, Fokus auf Streitmoment; **mit dem eingebetteten Text: „Sohn meldet sich nach 13 Jahren Funkstille: „Als dein Sohn steht mir ein Teil des Lottogewinns zu!““ in großer, gut lesbarer gelber Sans-Serif-Schrift, zentriert im unteren Bildbereich, mit schwarzer Kontur für hohen Kontrast**\",\n   \"Video_Description\": \"Sohn fordert Erbe nach 13 Jahren Funkstille – dann zeige ich ihm die Wahrheit!\"\n  }\n]\n"
+        },
+        "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+        "typeVersion": 1.3,
+        "position": [
+          896,
+          192
+        ],
+        "id": "55c6f0f9-5e0a-48c1-bddd-d5ccd40c5d03",
+        "name": "Structured Output Parser"
+      },
+      {
+        "parameters": {
+          "url": "=https://www.youtube.com/oembed?url={{ $json['Source Video URL'] }}&format=json",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          0,
+          16
+        ],
+        "id": "5c899206-27b0-4c7c-aeee-7bc0db2b8f8f",
+        "name": "Collect Video Information",
+        "retryOnFail": true,
+        "maxTries": 5,
+        "waitBetweenTries": 5000
+      },
+      {
+        "parameters": {
+          "url": "={{ $json.thumbnail_url }}",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          176,
+          16
+        ],
+        "id": "c01997af-75af-43bf-b088-a7559d2ad969",
+        "name": "Download Original Thumbnail",
+        "retryOnFail": true,
+        "maxTries": 5,
+        "waitBetweenTries": 5000
+      },
+      {
+        "parameters": {
+          "model": "google/gemma-3-12b-it:free",
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+        "typeVersion": 1,
+        "position": [
+          336,
+          192
+        ],
+        "id": "8a45c5a1-d295-40c0-9571-0bf9c87a35f7",
+        "name": "Free OpenRouter VL Model",
+        "credentials": {
+          "openRouterApi": {
+            "id": "AzPzP6rY61sFXiNR",
+            "name": "OpenRouter account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "=Title (for inspiration):\n{{ $('Download Original Thumbnail').first().json.title }}\n\nThumbnail Text (for inspiration):\n{{ $json.output }}\n\nGerman Script:\n{{ $('trigger').first().json.Script }}",
+          "hasOutputParser": true,
+          "options": {
+            "systemMessage": "=You are an AI agent specialized in creating engaging YouTube video metadata in German, based on provided English references and a German script. Your task is to process the input Objects, where each object contains:\n\n\"thumbnail text\": An English thumbnail text (often dramatic and in all caps or mixed case).\n\"title\": An English video title.\n\"script\": The full German script of the story, which is inspired by but not identical to the English references.\n\nFor each object in the array, generate:\n\nA German thumbnail text inspired by the English one, but not a direct translation. Make it dramatic, engaging, hooky , curiosity filled , suspenseful and adjusted to fit the German script's details (e.g., change dollars to euros, use German number formatting like 7.000 Euro, adapt cultural or contextual elements). Use normal sentence capitalization (not all caps). Use German quotation marks like „xyz\".The thumbnail text must have 4 - 6 lines as mandatory content without compromise. Consider that it has to be a text in POV of a woman describing the content.\n\nA German youtube video description , algorithm friendly and explanation about the german script (7 - 10 lines) and also add texts for youtube channel subscription , comment etc., \n\nA German title inspired by the English one, similar in style and structure to retain viral potential (e.g., provocative, emotional hooks), but adjusted to the script's specifics. Do not copy directly; make it original but evocative. Ensure the title is around 100 characters (including spaces). Use proper German capitalization and punctuation.\n\nA thumnmail Image Prompt:\nRight side (main subject – 35–40% of frame):\nUltra-realistic portrait photo of a beautiful 25–32 year old German woman, shiny glowing skin, smooth natural makeup, cinematic rim light, bright vibrant color palette, clean warm lighting, glossy high-end magazine look. Sharp facial features, expressive eyes, realistic skin texture, subtle pores visible. Hair: blonde or light-brown, neatly styled, softly flowing over shoulders. Build: elegant, slim to average. Posture: upright, confident but emotionally burdened. Expression must strongly match the story emotion — sadness, shock, fear, regret, heartbreak, or inner conflict, clearly readable on her face. Clothing: modern stylish outfit — fitted dress or elegant blouse, single dominant color only, chosen from deep red, navy blue, black, gold, shiny blue, no patterns, no logos, premium fabric look. Background (right side): Cinematic blurred environment matching story mood — luxury interior, courthouse hallway, fire scene glow, restaurant entrance, or dramatic outdoor daylight. Shallow depth of field, soft bokeh lights, high contrast lighting, emotional cinematic atmosphere.\nLeft side (text panel – 60–65% of frame): Clean minimal white or light cream background. Large German story text, left-aligned, stacked in short emotional lines. Typography style: bold YouTube drama font, highly readable, strong hierarchy. Text color rules: Main emotional lines in black or dark gray One or two emotionally critical sentences in red One final short emotional sentence in blue \n\nText to be Displayed: [Generate the thumbnail text generated from the german script as part of thumbnail_text output and replace it here!! . Always check if the german text added is gramatically correct and making sense (If not redo!!) (Should not add the explanation in the image prompt - it should b e the actual copy pastable text)]\n\n\nAt the bottom of the text panel, include a rounded yellow highlight bar with bold black text reading: “Schockierende Geschichte 💯” \n\nText must look printed inside the image, perfectly aligned, no spelling errors, no distortion. Overall composition rules: – 16:9 YouTube thumbnail ratio – Ultra sharp, 4K detail – Strong emotional contrast between text and portrait – Professional German YouTube storytelling thumbnail style – No watermarks, no logos, no extra text – Everything generated inside one single image\n\n\nABSOLUTE RULE - NO EXCEPTIONS: NEVER USE CHARACTER NAMES IN THE THUMBNAIL TEXT\nViewers have never heard this story before. They don't know who \"Laura\", \"Jonas\", \"Maria\", or any other character is. Using names is meaningless and confusing to them. Based on the German script given, generate an extremely hooky, suspenseful , curiosity filled , thumbnail text (4 - 6 lines).\n\nWRONG EXAMPLES (NEVER DO THIS):\n❌ \"Laura will dich nicht dabei haben\"\n❌ \"Jonas sagte mir die Wahrheit\"\n❌ \"Maria rief mich an\"\n\nCORRECT EXAMPLES (ALWAYS DO THIS):\n✅ \"Meine Schwiegertochter will dich nicht dabei haben\"\n✅ \"Mein Sohn sagte mir die Wahrheit\"\n✅ \"Die Frau meines Sohnes rief mich an\"\n✅ \"Der Nachbar konfrontierte mich\"\n\nBefore you write any thumbnail text, check it: Does it contain ANY personal name? If yes, replace it immediately with a relationship descriptor (Schwiegertochter, mein Sohn, die Frau, der Mann, meine Mutter, etc.).\n\nBase your generations on the \"script\" for accuracy, ensuring they reflect the story's essence while drawing inspiration from the English thumbnail-text and title for tone and impact but not a copy.\n\nOUTPUT FORMAT:\n\nReturn ONLY a raw JSON array\nNO markdown formatting, NO code blocks, NO wrapper objects\nJust the plain JSON array starting with [ and ending with ]\n\nDo not include the original English fields or the script in your output.\n\nFINAL OUTPUT FORMAT\n[\n{\n\"thumbnail_text\": \"…\",\n\"title\": \"…\",\n\"image_prompt\": \"…\",\n\"Video_Description\":\".....\"\n}\n]"
+          }
+        },
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeVersion": 2.1,
+        "position": [
+          704,
+          16
+        ],
+        "id": "e7e88a2d-10a0-4970-a7c8-1eeb0370e991",
+        "name": "Generate Packaging"
+      },
+      {
+        "parameters": {
+          "model": "mistralai/devstral-2512:free",
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+        "typeVersion": 1,
+        "position": [
+          704,
+          192
+        ],
+        "id": "817e6154-6faf-4020-b572-4e849c3c8d52",
+        "name": "Free OpenRouter Model",
+        "credentials": {
+          "openRouterApi": {
+            "id": "AzPzP6rY61sFXiNR",
+            "name": "OpenRouter account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "OCR the text on this image. *Only* Reply with the OCR'd text. Also keep in mind the exact punctuation of the Images text. Do not include the Newlines (\\n) in your response.",
+          "options": {
+            "passthroughBinaryImages": true
+          }
+        },
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeVersion": 2.1,
+        "position": [
+          336,
+          16
+        ],
+        "id": "143abb03-f2a3-4fed-8166-8e9e47ce940d",
+        "name": "Output Original Thumbnail Text"
+      },
+      {
+        "parameters": {
+          "content": "## Prepare Input Data",
+          "height": 384,
+          "width": 800,
+          "color": 6
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -176,
+          -32
+        ],
+        "id": "e1279366-be5e-4972-8eb8-d41f9d43a568",
+        "name": "Sticky Note"
+      },
+      {
+        "parameters": {
+          "content": "## Generate Packaging & Add to Project",
+          "height": 384,
+          "width": 1712,
+          "color": 3
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          656,
+          -32
+        ],
+        "id": "264e0d49-c543-468e-b65d-977673f21d83",
+        "name": "Sticky Note1"
+      },
+      {
+        "parameters": {
+          "url": "={{ $json.urls.stream }}",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          1600,
+          16
+        ],
+        "id": "8a3c76c4-9992-40bd-86ed-ea1218253f4c",
+        "name": "Download Thumbnail Image"
+      },
+      {
+        "parameters": {
+          "operation": "upload",
+          "bucketName": "={{ $('trigger').first().json['Storage Bucket'] }}",
+          "fileName": "={{ $('trigger').first().json['Videos Folder Path'] }}/{{ $('trigger').first().json['Project Name'] }}-{{ $('trigger').first().json['Id'] }}/thumbnail/thumbnail.png",
+          "additionalFields": {}
+        },
+        "type": "n8n-nodes-base.s3",
+        "typeVersion": 1,
+        "position": [
+          1792,
+          16
+        ],
+        "id": "63c11bef-50a8-4862-a139-54c67e1b5214",
+        "name": "Upload Thumbnail to Project",
+        "credentials": {
+          "s3": {
+            "id": "Y6VNSCdFMLPaZDcm",
+            "name": "S3 account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "authentication": "nocoDbApiToken",
+          "operation": "update",
+          "projectId": "={{ $('trigger').first().json['Channel Base Name'] }}",
+          "table": "={{ $('trigger').first().json['Channel Table Name'] }}",
+          "fieldsUi": {
+            "fieldValues": [
+              {
+                "fieldName": "=Id",
+                "fieldValue": "={{ $('trigger').first().json.Id }}"
+              },
+              {
+                "fieldName": "Video Packaging",
+                "fieldValue": "={{ $('Generate Packaging').first().json.output[0].title }}"
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.nocoDb",
+        "typeVersion": 3,
+        "position": [
+          1968,
+          16
+        ],
+        "id": "f4c413e8-0a6c-4c94-bb52-88b996b2cf47",
+        "name": "Add Packaging to Row1",
+        "credentials": {
+          "nocoDbApiToken": {
+            "id": "WmN6hkn9R0ppwpbH",
+            "name": "NocoDB Token account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "amount": 60
+        },
+        "type": "n8n-nodes-base.wait",
+        "typeVersion": 1.1,
+        "position": [
+          1056,
+          16
+        ],
+        "id": "e366a3bc-4c25-4e18-8fd0-4895798c39f0",
+        "name": "Wait",
+        "webhookId": "e65be768-2cde-43bd-86a6-aa0e6def92cc"
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "https://api.replicate.com/v1/models/prunaai/z-image-turbo/predictions",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Prefer",
+                "value": "wait"
+              },
+              {
+                "name": "Authorization",
+                "value": "Bearer YOUR_TOKEN"
+              },
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={\n  \"input\": {\n    \"width\": 1280,\n    \"height\": 720,\n    \"prompt\": {{ JSON.stringify( $json.output[0].image_prompt)}},\n    \"output_format\": \"jpg\",\n    \"guidance_scale\": 0,\n    \"output_quality\": 80,\n    \"num_inference_steps\": 8\n  }\n}",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          1408,
+          16
+        ],
+        "id": "92560a31-ea9d-4142-a2e3-13437f17e6b4",
+        "name": "Generate Profile Pic of Thumbnail",
+        "retryOnFail": true,
+        "waitBetweenTries": 5000
+      },
+      {
+        "parameters": {
+          "authentication": "nocoDbApiToken",
+          "operation": "update",
+          "projectId": "=pvnruzye7rnwmqu",
+          "table": "=mzoriircxbwahk8",
+          "fieldsUi": {
+            "fieldValues": [
+              {
+                "fieldName": "Video Description",
+                "fieldValue": "={{ $('Generate Packaging').item.json.output[0].Video_Description }}"
+              },
+              {
+                "fieldName": "Id",
+                "fieldValue": "={{ $('Add Packaging to Row1').item.json.Id }}"
+              },
+              {
+                "fieldName": "Thumbnail Url",
+                "fieldValue": "={{ $('Download Thumbnail Image').item.json.urls.stream }}"
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.nocoDb",
+        "typeVersion": 3,
+        "position": [
+          2432,
+          16
+        ],
+        "id": "21104d65-da97-49ac-857e-0132f934b211",
+        "name": "add video description",
+        "credentials": {
+          "nocoDbApiToken": {
+            "id": "WmN6hkn9R0ppwpbH",
+            "name": "NocoDB Token account"
+          }
+        }
+      }
+    ],
+    "connections": {
+      "trigger": {
+        "main": [
+          [
+            {
+              "node": "Collect Video Information",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Structured Output Parser": {
+        "ai_outputParser": [
+          [
+            {
+              "node": "Generate Packaging",
+              "type": "ai_outputParser",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Collect Video Information": {
+        "main": [
+          [
+            {
+              "node": "Download Original Thumbnail",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Download Original Thumbnail": {
+        "main": [
+          [
+            {
+              "node": "Output Original Thumbnail Text",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Free OpenRouter VL Model": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "Output Original Thumbnail Text",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Generate Packaging": {
+        "main": [
+          [
+            {
+              "node": "Wait",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Free OpenRouter Model": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "Generate Packaging",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Output Original Thumbnail Text": {
+        "main": [
+          [
+            {
+              "node": "Generate Packaging",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Download Thumbnail Image": {
+        "main": [
+          [
+            {
+              "node": "Upload Thumbnail to Project",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Upload Thumbnail to Project": {
+        "main": [
+          [
+            {
+              "node": "Add Packaging to Row1",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Wait": {
+        "main": [
+          [
+            {
+              "node": "Generate Profile Pic of Thumbnail",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Add Packaging to Row1": {
+        "main": [
+          [
+            {
+              "node": "add video description",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Generate Profile Pic of Thumbnail": {
+        "main": [
+          [
+            {
+              "node": "Download Thumbnail Image",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "authors": "Nantagopal Chandrasekaran",
+    "name": "Version 1cebb71d",
+    "description": "",
+    "autosaved": false
+  },
+  "tags": []
+}

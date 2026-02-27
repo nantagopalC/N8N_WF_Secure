@@ -1,0 +1,3388 @@
+{
+  "updatedAt": "2026-01-17T13:32:07.537Z",
+  "createdAt": "2025-12-28T15:52:37.640Z",
+  "id": "wOqJi3lWV82TczNY",
+  "name": "4. Video Workflow",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -1616,
+        496
+      ],
+      "id": "2877cb72-0c9a-450c-93be-c447a821174c",
+      "name": "trigger"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "Worker Status"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        -496,
+        224
+      ],
+      "id": "20013d89-4f0b-4a36-a08e-c8ae9c1ff6cc",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "completed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "71a247f5-23dd-47be-bd3c-6e880f9191ae"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "completed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "3b5c4917-38c4-42a0-aa23-e86e457e7001",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "completed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEquals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "processing"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        384,
+        256
+      ],
+      "id": "c9e308a5-3414-4054-87ea-7d691f49c8d0",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "N9ghovbE6K7hZY5C",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/N9ghovbE6K7hZY5C"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        -1440,
+        496
+      ],
+      "id": "f151f90b-efb9-4445-a47b-00360738859f",
+      "name": "B-Roll Image Generation"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Access the input script from the trigger node\nconst script = $('trigger').first().json.Script;\n\n// Function to split the text into sentences, preserving punctuation and following whitespace\nfunction splitIntoSentences(text) {\n  const sentences = [];\n  let start = 0;\n  const regex = /([.!?])(\\s+)/g;\n  let match;\n  while ((match = regex.exec(text)) !== null) {\n    sentences.push(text.substring(start, match.index + match[0].length));\n    start = match.index + match[0].length;\n  }\n  if (start < text.length) {\n    sentences.push(text.substring(start));\n  }\n  return sentences;\n}\n\n// Chunking parameters: aim for around 1300 characters, allowing up to +50 to finish a sentence\nconst targetSize = 1300;\nconst maxSize = targetSize + 50;\n\n// Split the script into sentences\nconst sentences = splitIntoSentences(script);\n\n// Build chunk texts\nconst chunkTexts = [];\nlet currentChunk = '';\n\nfor (let sentence of sentences) {\n  if (currentChunk.length + sentence.length <= maxSize) {\n    currentChunk += sentence;\n  } else {\n    if (currentChunk.length > 0) {\n      chunkTexts.push(currentChunk);\n    }\n    currentChunk = sentence;\n  }\n}\n\n// Add the last chunk text if any\nif (currentChunk.length > 0) {\n  chunkTexts.push(currentChunk);\n}\n\n// Now create chunks with total\nconst totalChunks = chunkTexts.length;\nconst chunks = chunkTexts.map((text, index) => ({\n  json: {\n    chunkNumber: index + 1,\n    totalChunks,\n    text\n  }\n}));\n\nreturn chunks;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1232,
+        496
+      ],
+      "id": "25471c6a-a4c7-4ff4-b425-05a35c7f3228",
+      "name": "Split Script into Chunks"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "33df23a1-d16d-4bc6-b58d-28c77cff43db",
+              "name": "Chunk Number",
+              "value": "={{ $json.chunkNumber }}",
+              "type": "string"
+            },
+            {
+              "id": "66f7e28f-e27d-41f0-a72a-76ad20192b48",
+              "name": "Chunk Script",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -848,
+        544
+      ],
+      "id": "1c9dc867-f47a-442f-8378-ca0c2a2289ae",
+      "name": "Chunk Data"
+    },
+    {
+      "parameters": {
+        "authentication": "nocoDbApiToken",
+        "operation": "getAll",
+        "projectId": "={{ $('trigger').first().json['Channel Base Name'] }}",
+        "table": "={{ $('trigger').first().json['Worker Table Name'] }}",
+        "returnAll": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.nocoDb",
+      "typeVersion": 3,
+      "position": [
+        -704,
+        640
+      ],
+      "id": "e1232fae-4bb6-4f50-889c-58210a4292f0",
+      "name": "Get All Workers",
+      "credentials": {
+        "nocoDbApiToken": {
+          "id": "WmN6hkn9R0ppwpbH",
+          "name": "NocoDB Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json['Worker Status'] }}",
+                    "rightValue": "Ready",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "22e90a7b-932f-4f56-b16f-bcd8f369335f"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Worker Available"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "47c88a33-5ec0-4035-a5e7-0cc68fd6154d",
+                    "leftValue": "={{ $json['Worker Status'] }}",
+                    "rightValue": "Processing",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Workers Busy"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -528,
+        640
+      ],
+      "id": "e46f8691-8ff3-448d-bf48-968050d18f1a",
+      "name": "Check for \"Ready\" Workers"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        736
+      ],
+      "id": "edf426e4-b04e-45e6-b0b8-05fa43f7c524",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -224,
+        736
+      ],
+      "id": "3c98ca49-9d62-4de5-8103-3ba19bf04238",
+      "name": "Check Again in 10 Sec",
+      "webhookId": "de157212-b0bf-4ed3-9441-a84bb32a46e1"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -224,
+        560
+      ],
+      "id": "e7e32c6a-2aee-4b01-8fea-e4ee2f840615",
+      "name": "Get Worker"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "aa199097-ca6c-43d7-afce-a0a70be62df9",
+              "name": "Chunk Number",
+              "value": "={{ $json['Chunk Number'] }}",
+              "type": "string"
+            },
+            {
+              "id": "78ce07e7-2794-4988-9db1-49bd96a2c0b9",
+              "name": "Chunk Script",
+              "value": "={{ $json['Chunk Script'] }}",
+              "type": "string"
+            },
+            {
+              "id": "6bc794a0-4836-4290-85cd-165832d48cd0",
+              "name": "Id",
+              "value": "={{ $json.Id }}",
+              "type": "string"
+            },
+            {
+              "id": "6269efef-c1ff-4cd4-9317-f8d66482ab9a",
+              "name": "Worker Table Name",
+              "value": "={{ $('trigger').first().json['Worker Table Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "df32d451-72bc-4271-abcb-4c5ba918c89c",
+              "name": "Channel Base Name",
+              "value": "={{ $('trigger').first().json['Channel Base Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "c457a9b5-4cb7-4849-97a5-34f307a163d9",
+              "name": "Storage Bucket",
+              "value": "={{ $('trigger').first().json['Storage Bucket'] }}",
+              "type": "string"
+            },
+            {
+              "id": "097bbfc8-7d42-45e3-8a81-a5d5e0be2df5",
+              "name": "Videos Folder Path",
+              "value": "={{ $('trigger').first().json['Videos Folder Path'] }}",
+              "type": "string"
+            },
+            {
+              "id": "aaa6455c-a926-4561-9c43-a852b841b577",
+              "name": "Project Name",
+              "value": "={{ $('trigger').first().json['Project Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "faafe1a9-21bc-4725-9da1-330d4bcc63cb",
+              "name": "VideoId",
+              "value": "={{ $('trigger').first().json['Id'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        496
+      ],
+      "id": "15adb702-800c-472e-a038-736ad34aa796",
+      "name": "Set Input Data for Chunk"
+    },
+    {
+      "parameters": {
+        "authentication": "nocoDbApiToken",
+        "operation": "update",
+        "projectId": "={{ $('trigger').first().json['Channel Base Name'] }}",
+        "table": "={{ $('trigger').first().json['Worker Table Name'] }}",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldName": "Id",
+              "fieldValue": "={{ $json.Id }}"
+            },
+            {
+              "fieldName": "=Worker Status",
+              "fieldValue": "Processing"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.nocoDb",
+      "typeVersion": 3,
+      "position": [
+        0,
+        656
+      ],
+      "id": "bc5f5bbf-2644-4b89-99b5-a2ed77f1d0de",
+      "name": "Set Status from \"Ready\" to \"Processing\"",
+      "credentials": {
+        "nocoDbApiToken": {
+          "id": "WmN6hkn9R0ppwpbH",
+          "name": "NocoDB Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "chooseBranch"
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        208,
+        576
+      ],
+      "id": "ccff6fb7-38d5-4475-a845-7a1a9853fc76",
+      "name": "Wait for both Paths to Finish"
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -784,
+        224
+      ],
+      "id": "4c83c2b0-8254-46d7-b264-5f1589fcce3c",
+      "name": "Wait 30 Sec",
+      "webhookId": "f31a5214-e4a8-47c0-9020-41496b80676b"
+    },
+    {
+      "parameters": {
+        "authentication": "nocoDbApiToken",
+        "operation": "getAll",
+        "projectId": "={{ $('trigger').first().json['Channel Base Name'] }}",
+        "table": "={{ $('trigger').first().json['Worker Table Name'] }}",
+        "returnAll": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.nocoDb",
+      "typeVersion": 3,
+      "position": [
+        -640,
+        224
+      ],
+      "id": "f00ffd25-d5c6-4add-ba10-9400ab64bc8d",
+      "name": "Grab All Workers",
+      "credentials": {
+        "nocoDbApiToken": {
+          "id": "WmN6hkn9R0ppwpbH",
+          "name": "NocoDB Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ JSON.stringify($json['Worker Status']) }}",
+                    "rightValue": "Processing",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notContains"
+                    },
+                    "id": "22e90a7b-932f-4f56-b16f-bcd8f369335f"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Worker Available"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "47c88a33-5ec0-4035-a5e7-0cc68fd6154d",
+                    "leftValue": "={{ JSON.stringify($json['Worker Status']) }}",
+                    "rightValue": "Processing",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Workers Busy"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -336,
+        224
+      ],
+      "id": "e8e7098c-21a6-49a5-9b0a-b629020f1a27",
+      "name": "Check Worker Status"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -928,
+        224
+      ],
+      "id": "d548a632-3958-4be9-8071-58adff64b340",
+      "name": "Limit1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ecfcc336-1d1b-4d7e-9c03-712d555279e1",
+              "name": "Total Chunk Number",
+              "value": "={{ $('Split Script into Chunks').first().json.totalChunks }}",
+              "type": "string"
+            },
+            {
+              "id": "ad6c14d5-7fd0-40d9-923c-827fb5e41570",
+              "name": "Voiceover Chunk Download URL",
+              "value": "=http://minio:9000/{{ $('trigger').first().json['Storage Bucket'] }}/{{ $('trigger').first().json['Videos Folder Path'] }}/{{ $('trigger').first().json['Project Name'] }}-{{ $('trigger').first().json['Id'] }}/voiceover/",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        96,
+        0
+      ],
+      "id": "e716b9df-44b7-4b79-9698-62bea39e3dff",
+      "name": "Set Input Data for Voiceover Processing"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        0
+      ],
+      "id": "f14a0aa7-8e7c-4e33-abeb-56f0f687f31d",
+      "name": "Limit2"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Assuming input is a single item with json like your data:\n// { \"Total Chunk Number\": \"6\", \"Voiceover Chunk Download URL\": \"http://...\" }\n// If your input is an array, access items[0].json\nconst data = items[0].json; // Or adjust if multiple items\nconst totalChunks = parseInt(data[\"Total Chunk Number\"], 10);\nconst basePath = data[\"Voiceover Chunk Download URL\"];\n// Generate input objects: [{ file_url: basePath + \"audio-chunk-1.mp3\", options: [{option: \"-f\", argument: \"mp3\"}] }, ...]\nconst inputs = [];\nfor (let i = 1; i <= totalChunks; i++) {\n  inputs.push({\n    file_url: `${basePath}audio-chunk-${i}.mp3`,\n    options: [{ option: \"-f\", argument: \"mp3\" }]\n  });\n}\n// Build the filter_complex string for audio concatenation: [0:a][1:a]...concat=n=total:v=0:a=1 [a]\nconst filterInputs = inputs.map((_, index) => `[${index}:a]`).join('');\nconst concatFilter = `${filterInputs}concat=n=${totalChunks}:v=0:a=1 [a]`;\n// Filters array\nconst filters = [{ filter: concatFilter }];\n// Outputs: map to [a], encode to MP3\nconst outputs = [\n  {\n    options: [\n      { option: \"-map\", argument: \"[a]\" },\n      { option: \"-c:a\", argument: \"libmp3lame\" },\n      { option: \"-b:a\", argument: \"128k\" }\n    ]\n  }\n];\n// Optional: Add global options like -y to overwrite, -strict -2, and increase probesize/analyzeduration\nconst globalOptions = [\n  { option: \"-y\" },\n  { option: \"-strict\", argument: \"-2\" },\n  { option: \"-probesize\", argument: \"50000000\" },\n  { option: \"-analyzeduration\", argument: \"100000000\" }\n];\n// Return the structured payload for /v1/ffmpeg/compose\nreturn [\n  {\n    json: {\n      inputs: inputs,\n      filters: filters,\n      outputs: outputs,\n      global_options: globalOptions\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        288,
+        0
+      ],
+      "id": "06e9b6b9-88e5-4e6d-8051-04c7143f23f1",
+      "name": "Prepare Render API Input for Voiceover"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://nca-toolkit:8080/v1/ffmpeg/compose",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        512,
+        0
+      ],
+      "id": "2c2360f8-66c8-4bb8-9f9f-52b64c81da0f",
+      "name": "Merge Voiceover Chunks into One mp3 File",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Q08zMEaLNW0V3dVX",
+          "name": "NCA"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=http://{{ $json.response[0].file_url.replace(\"http://minio\", $('trigger').first().json['Video Render API'].replace('http://', '').replace(':8081', '')) }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ],
+      "id": "feb38e98-d465-4107-9698-857b1cdcc27f",
+      "name": "Download Finished Voiceover"
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "bucketName": "={{ $('trigger').first().json['Storage Bucket'] }}",
+        "fileName": "={{ $('trigger').first().json['Videos Folder Path'] }}/{{ $('trigger').first().json['Project Name'] }}-{{ $('trigger').first().json['Id'] }}/voiceover/complete-voiceover.mp3",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.s3",
+      "typeVersion": 1,
+      "position": [
+        912,
+        0
+      ],
+      "id": "171527c7-4fed-4991-af37-efbf17d53c16",
+      "name": "Upload Voiceover File to Project",
+      "credentials": {
+        "s3": {
+          "id": "Y6VNSCdFMLPaZDcm",
+          "name": "S3 account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.assemblyai.com/v2/transcript",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "audio_url",
+              "value": "=http://{{ $('Merge Voiceover Chunks into One mp3 File').first().json.response[0].file_url.replace(\"http://minio\", $('trigger').first().json['Video Render API'].replace('http://', '').replace(':8081', '')) }}"
+            },
+            {
+              "name": "language_code",
+              "value": "de"
+            },
+            {
+              "name": "punctuate",
+              "value": "true"
+            },
+            {
+              "name": "format_text",
+              "value": "true"
+            },
+            {
+              "name": "disfluencies",
+              "value": "false"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -64,
+        256
+      ],
+      "id": "e5db4ad7-400b-42e1-a436-d19cd96ebf15",
+      "name": "Transcribe Audio (for Captions)"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.assemblyai.com/v2/transcript/{{ $json.id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        256
+      ],
+      "id": "09df6613-b6a8-43f7-92dd-79b1a17c55bb",
+      "name": "Request Transcript"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.assemblyai.com/v2/transcript/{{ $json.id }}/srt",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "chars_per_caption",
+              "value": "42"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        576,
+        240
+      ],
+      "id": "78ffdfc6-667b-449f-9633-b2e1c4145a7a",
+      "name": "Grab Transcript"
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "srt",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        928,
+        240
+      ],
+      "id": "73fecd8e-85ba-4d51-8497-61674c160665",
+      "name": "JSON -> SRT-File"
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "bucketName": "={{ $('trigger').first().json['Storage Bucket'] }}",
+        "fileName": "={{ $('trigger').first().json['Videos Folder Path'] }}/{{ $('trigger').first().json['Project Name'] }}-{{ $('trigger').first().json['Id'] }}/voiceover/transcript.srt",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.s3",
+      "typeVersion": 1,
+      "position": [
+        1104,
+        240
+      ],
+      "id": "552b0836-66e2-48e2-9ecc-96db59ddfbd4",
+      "name": "Upload SRT-File to Project",
+      "credentials": {
+        "s3": {
+          "id": "Y6VNSCdFMLPaZDcm",
+          "name": "S3 account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "/**********************************************************************\n * ❌ OLD VERSION (WITH OVERLAY) — COMMENTED FOR REFERENCE ONLY\n * This version FAILS if overlay input is not provided\n **********************************************************************/\n\n// const loopVideoUrl = $input.item.json['Loop Video Download URL'];\n// const audioUrl = $input.item.json['Voiceover Download URL'];\n// const overlayPath = $input.item.json['Overlay Download URL'];\n// const srtUrl = $input.item.json['SRT Download URL'];\n\n// const inputs = [\n//   { file_url: loopVideoUrl }, // 0: background video\n//   { file_url: audioUrl },     // 1: audio\n//   { file_url: overlayPath }   // 2: overlay video\n// ];\n\n// const audioIndex = 1;\n\n// let filterComplex = \"[0:v]loop=-1:size=1800:start=0[mainloop];\";\n// filterComplex += \"[2:v]loop=-1:size=481:start=0[overlayloop];\";\n// filterComplex += \"[overlayloop]colorkey=0x000000:0.3:0.1[keyed];\";\n// filterComplex += \"[mainloop][keyed]overlay=x=0:y=0[vout];\";\n// filterComplex += `[vout]subtitles='${srtUrl}':force_style='FontSize=30,PrimaryColour=&H00FFFF&,Alignment=2'[vout]`;\n\n// const outputOptions = [\n//   { option: \"-map\", argument: \"[vout]\" },\n//   { option: \"-map\", argument: `${audioIndex}:a` },\n//   { option: \"-c:v\", argument: \"libx264\" },\n//   { option: \"-crf\", argument: \"23\" },\n//   { option: \"-preset\", argument: \"medium\" },\n//   { option: \"-c:a\", argument: \"aac\" },\n//   { option: \"-b:a\", argument: \"192k\" },\n//   { option: \"-shortest\" },\n//   { option: \"-f\", argument: \"mp4\" }\n// ];\n\n// const payload = {\n//   inputs: inputs,\n//   filters: [{ filter: filterComplex }],\n//   outputs: [{ options: outputOptions }],\n//   metadata: {\n//     thumbnail: true,\n//     filesize: true,\n//     duration: true,\n//     bitrate: true,\n//     encoder: true\n//   },\n//   id: \"composed_video_\" + Date.now()\n// };\n\n// return payload;\n\n\n/**********************************************************************\n *  NEW VERSION (NO OVERLAY) — CORRECT & STABLE\n **********************************************************************/\n\n// Inputs\nconst loopVideoUrl = $input.item.json['Loop Video Download URL'];\nconst audioUrl = $input.item.json['Voiceover Download URL'];\nconst srtUrl = $input.item.json['SRT Download URL'];\n\nconst inputs = [\n  { file_url: loopVideoUrl }, // 0: background video\n  { file_url: audioUrl }      // 1: audio\n];\n\nconst audioIndex = 1;\n\n// Build filter complex (no overlay, clean graph)\nlet filterComplex = \"[0:v]loop=-1:size=1800:start=0[mainloop];\";\n\n// Apply subtitles directly on main video\nfilterComplex += `[mainloop]subtitles='${srtUrl}':force_style='FontSize=30,PrimaryColour=&H00FFFF&,Alignment=2'[vout]`;\n\nconst outputOptions = [\n  { option: \"-map\", argument: \"[vout]\" },\n  { option: \"-map\", argument: `${audioIndex}:a` },\n  { option: \"-c:v\", argument: \"libx264\" },\n  { option: \"-crf\", argument: \"23\" },\n  { option: \"-preset\", argument: \"medium\" },\n  { option: \"-c:a\", argument: \"aac\" },\n  { option: \"-b:a\", argument: \"192k\" },\n  { option: \"-shortest\" },\n  { option: \"-f\", argument: \"mp4\" }\n];\n\nconst payload = {\n  inputs: inputs,\n  filters: [\n    {\n      filter: filterComplex\n    }\n  ],\n  outputs: [\n    {\n      options: outputOptions\n    }\n  ],\n  metadata: {\n    thumbnail: true,\n    filesize: true,\n    duration: true,\n    bitrate: true,\n    encoder: true\n  },\n  id: \"composed_video_\" + Date.now()\n};\n\nreturn payload;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        784,
+        560
+      ],
+      "id": "7409b86e-2e13-4c3e-b66d-d52e50542c7d",
+      "name": "Prepare Render API Input for Final Video"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "447d00a7-f531-43e8-8e9e-611ec9903a93",
+              "name": "Loop Video Download URL",
+              "value": "=http://minio:9000/{{ $('trigger').first().json['Storage Bucket'] }}/{{ $('trigger').first().json['Videos Folder Path'] }}/{{ $('trigger').first().json['Project Name'] }}-{{ $('trigger').first().json['Id'] }}/clips/loop-video.mp4",
+              "type": "string"
+            },
+            {
+              "id": "d8f999bc-beb6-4fb7-974c-d5999c848ae4",
+              "name": "Voiceover Download URL",
+              "value": "=http://minio:9000/{{ $('trigger').first().json['Storage Bucket'] }}/{{ $('trigger').first().json['Videos Folder Path'] }}/{{ $('trigger').first().json['Project Name'] }}-{{ $('trigger').first().json['Id'] }}/voiceover/complete-voiceover.mp3",
+              "type": "string"
+            },
+            {
+              "id": "71278169-8dfe-4034-8bfd-fad3da34b5f2",
+              "name": "SRT Download URL",
+              "value": "=http://minio:9000/{{ $('trigger').first().json['Storage Bucket'] }}/{{ $('trigger').first().json['Videos Folder Path'] }}/{{ $('trigger').first().json['Project Name'] }}-{{ $('trigger').first().json['Id'] }}/voiceover/transcript.srt",
+              "type": "string"
+            },
+            {
+              "id": "c025994b-d78b-4d2a-8833-5f2f7378a02c",
+              "name": "Overlay Download URL",
+              "value": "=http://minio:9000/youtube-channels/{{ $('trigger').first().json['Overlay Video'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        608,
+        528
+      ],
+      "id": "379bcdf2-ebfe-4c94-be20-22720d539214",
+      "name": "Set Input Data for Final Video"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://nca-toolkit:8080/v1/ffmpeg/compose",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 1000000000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        512
+      ],
+      "id": "9a89f892-31c7-4f87-b674-1e5d590784af",
+      "name": "Render Final Video",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Q08zMEaLNW0V3dVX",
+          "name": "NCA"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=http://{{ $json.response[0].file_url.replace(\"http://minio\", $('trigger').first().json['Video Render API'].replace('http://', '').replace(':8081', '')) }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        544
+      ],
+      "id": "c2b9642f-6dd1-4284-a6bf-80571594fbd4",
+      "name": "Download Final Video"
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "bucketName": "={{ $('trigger').first().json['Storage Bucket'] }}",
+        "fileName": "={{ $('trigger').first().json['Videos Folder Path'] }}/{{ $('trigger').first().json['Project Name'] }}-{{ $('trigger').first().json['Id'] }}/{{ $('trigger').first().json['Project Name'] }}-{{ $('trigger').first().json['Id'] }}.mp4",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.s3",
+      "typeVersion": 1,
+      "position": [
+        608,
+        768
+      ],
+      "id": "ff1de777-d9c4-4eb4-99cc-b83453536bdd",
+      "name": "Upload Final Video to Project",
+      "credentials": {
+        "s3": {
+          "id": "Y6VNSCdFMLPaZDcm",
+          "name": "S3 account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "nocoDbApiToken",
+        "operation": "update",
+        "projectId": "={{ $('trigger').first().json['Channel Base Name'] }}",
+        "table": "={{ $('trigger').first().json['Channel Table Name'] }}",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldName": "Id",
+              "fieldValue": "={{ $('trigger').first().json.Id }}"
+            },
+            {
+              "fieldName": "Status",
+              "fieldValue": "=Done on {{ $now.format('dd/LL/yyyy') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.nocoDb",
+      "typeVersion": 3,
+      "position": [
+        880,
+        768
+      ],
+      "id": "bbf7ca5e-4113-4e6a-8d0c-60e7d7350336",
+      "name": "Set Project Status to \"Done\"",
+      "credentials": {
+        "nocoDbApiToken": {
+          "id": "WmN6hkn9R0ppwpbH",
+          "name": "NocoDB Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================\n// ADJUST THIS NUMBER TO FIX YOUR TIMING\n// ============================================\nconst SHIFT_MS = -600;  // Change this! Try -300, -500, -600, etc.\n// Negative = captions appear EARLIER\n// Positive = captions appear LATER\n// ============================================\n\n// Get your SRT data (adjust this line if needed)\nconst srtContent = $input.item.json.data;  \n// Other options:\n// const srtContent = $input.item.json[0].data;  // if format is [{\"data\": \"...\"}]\n// const srtContent = $input.item.json;  // if the whole input IS the SRT string\n\n// ==== YOU DON'T NEED TO TOUCH ANYTHING BELOW THIS LINE ====\n\n// Parse SRT timestamp to milliseconds\nfunction parseSrtTimestamp(timestamp) {\n    const parts = timestamp.split(':');\n    const hours = parseInt(parts[0]);\n    const minutes = parseInt(parts[1]);\n    const [seconds, milliseconds] = parts[2].split(',').map(n => parseInt(n));\n    return (hours * 3600000) + (minutes * 60000) + (seconds * 1000) + milliseconds;\n}\n\n// Format milliseconds to SRT timestamp\nfunction formatSrtTimestamp(totalMs) {\n    if (totalMs < 0) totalMs = 0;\n    const hours = Math.floor(totalMs / 3600000);\n    const minutes = Math.floor((totalMs % 3600000) / 60000);\n    const seconds = Math.floor((totalMs % 60000) / 1000);\n    const milliseconds = totalMs % 1000;\n    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')},${String(milliseconds).padStart(3, '0')}`;\n}\n\nconsole.log(`Step 1: Shifting all timestamps by ${SHIFT_MS}ms`);\n\n// First, apply the time shift\nlet shiftedSrt = srtContent.replace(\n    /(\\d{2}:\\d{2}:\\d{2},\\d{3})\\s*-->\\s*(\\d{2}:\\d{2}:\\d{2},\\d{3})/g,\n    (match, start, end) => {\n        const newStart = formatSrtTimestamp(parseSrtTimestamp(start) + SHIFT_MS);\n        const newEnd = formatSrtTimestamp(parseSrtTimestamp(end) + SHIFT_MS);\n        return `${newStart} --> ${newEnd}`;\n    }\n);\n\nconsole.log(`Step 2: Removing gaps between subtitles`);\n\n// Parse all subtitle blocks\nconst subtitleBlocks = [];\nconst blockPattern = /(\\d+)\\n(\\d{2}:\\d{2}:\\d{2},\\d{3})\\s*-->\\s*(\\d{2}:\\d{2}:\\d{2},\\d{3})\\n([\\s\\S]*?)(?=\\n\\d+\\n|\\n*$)/g;\nlet match;\n\nwhile ((match = blockPattern.exec(shiftedSrt)) !== null) {\n    subtitleBlocks.push({\n        index: match[1],\n        start: match[2],\n        end: match[3],\n        text: match[4].trim()\n    });\n}\n\nconsole.log(`Found ${subtitleBlocks.length} subtitles`);\n\n// Extend each subtitle's end time to the next subtitle's start time\nfor (let i = 0; i < subtitleBlocks.length - 1; i++) {\n    const currentEnd = parseSrtTimestamp(subtitleBlocks[i].end);\n    const nextStart = parseSrtTimestamp(subtitleBlocks[i + 1].start);\n    \n    // Only extend if there's a gap (next starts after current ends)\n    if (nextStart > currentEnd) {\n        subtitleBlocks[i].end = subtitleBlocks[i + 1].start;\n    }\n}\n\n// Rebuild the SRT file\nlet correctedSrt = '';\nfor (let i = 0; i < subtitleBlocks.length; i++) {\n    const block = subtitleBlocks[i];\n    correctedSrt += `${block.index}\\n`;\n    correctedSrt += `${block.start} --> ${block.end}\\n`;\n    correctedSrt += `${block.text}\\n\\n`;\n}\n\n// Show example\nif (subtitleBlocks.length > 0) {\n    console.log(`Example of first subtitle:`);\n    console.log(`${subtitleBlocks[0].start} --> ${subtitleBlocks[0].end}`);\n    console.log(`Text: ${subtitleBlocks[0].text.substring(0, 50)}...`);\n}\n\n// Return the corrected SRT\nreturn { srt: correctedSrt };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        752,
+        240
+      ],
+      "id": "40402f54-8dfc-43d0-87e1-bc28d9c8d5f4",
+      "name": "Shift Transcript -600ms"
+    },
+    {
+      "parameters": {
+        "amount": 20
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        96,
+        256
+      ],
+      "id": "72281c58-8ebf-4fad-a9f6-f25198ca583d",
+      "name": "Wait 20 Sec",
+      "webhookId": "34ce6a35-62eb-46c2-8cf0-6992ac6d7071"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "sfRyhHWhBrCqX2z5",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/sfRyhHWhBrCqX2z5"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        384,
+        752
+      ],
+      "id": "70a8aacc-5f8b-41d5-a1e0-4f30a32719df",
+      "name": "Voiceover Chunk Workflow"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -1024,
+        496
+      ],
+      "id": "c5190454-3083-4371-962d-4053814d8121",
+      "name": "Loop Over Chunks"
+    },
+    {
+      "parameters": {
+        "content": "## 1. Voiceover Chunk Generation Loop (w/ Workers)",
+        "height": 480,
+        "width": 1424,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -880,
+        480
+      ],
+      "id": "90539eb9-f39b-429d-9d86-e0902cbaa7ad",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## 1.1 Wait for last Workers",
+        "height": 256,
+        "width": 864,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -992,
+        176
+      ],
+      "id": "cc515490-d10b-4630-bf28-4314e21391aa",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## 2. Merge Voiceover Chunks into One File",
+        "height": 240,
+        "width": 1184,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        -48
+      ],
+      "id": "711ff3be-af19-4896-8202-38c6b0d66c00",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Generate Transcript from Voiceover",
+        "height": 256,
+        "width": 1392,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        208
+      ],
+      "id": "760f16d2-8757-4c22-adde-97852edf5c7a",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## 4. Render Final Video",
+        "height": 480,
+        "width": 720,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        560,
+        480
+      ],
+      "id": "85d5f5b2-1a7c-4e7d-be7c-230334b928a0",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## 0. Start B-Roll Generation & Split Chunks",
+        "height": 208,
+        "width": 736,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1632,
+        448
+      ],
+      "id": "42e5a7b9-ddc3-44d0-9fdc-3205971afd7c",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "7QYhAD3JZomDZ1OU",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/7QYhAD3JZomDZ1OU"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1360,
+        768
+      ],
+      "id": "21ffe12e-3c62-4c0e-9fb8-b512cd21e87b",
+      "name": "Execute YT upload"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"Video_Download_URL\": http://{{ $('Download Final Video').item.json.response[0].file_url.replace(\"http://minio\", $('trigger').first().json['Video Render API'].replace('http://', '').replace(':8081', '')) }},\n  \"Thumbnail_Download_URL\": http://{{ $('Download Final Video').item.json.response[0].thumbnail_url.replace(\"http://minio\", $('trigger').first().json['Video Render API'].replace('http://', '').replace(':8081', '')) }},\n \"Id\":{{ $json.Id }}\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1088,
+        768
+      ],
+      "id": "ef689c23-f50e-4010-bd2c-14270d3c1373",
+      "name": "Edit Fields"
+    }
+  ],
+  "connections": {
+    "trigger": {
+      "main": [
+        [
+          {
+            "node": "B-Roll Image Generation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Check Worker Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Grab Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 20 Sec",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B-Roll Image Generation": {
+      "main": [
+        [
+          {
+            "node": "Split Script into Chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Script into Chunks": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chunk Data": {
+      "main": [
+        [
+          {
+            "node": "Get Worker",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get All Workers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Workers": {
+      "main": [
+        [
+          {
+            "node": "Check for \"Ready\" Workers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check for \"Ready\" Workers": {
+      "main": [
+        [
+          {
+            "node": "Get Worker",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Check Again in 10 Sec",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Again in 10 Sec": {
+      "main": [
+        [
+          {
+            "node": "Get All Workers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Worker": {
+      "main": [
+        [
+          {
+            "node": "Set Input Data for Chunk",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Set Status from \"Ready\" to \"Processing\"",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Input Data for Chunk": {
+      "main": [
+        [
+          {
+            "node": "Wait for both Paths to Finish",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Status from \"Ready\" to \"Processing\"": {
+      "main": [
+        [
+          {
+            "node": "Wait for both Paths to Finish",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Wait for both Paths to Finish": {
+      "main": [
+        [
+          {
+            "node": "Voiceover Chunk Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 30 Sec": {
+      "main": [
+        [
+          {
+            "node": "Grab All Workers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Grab All Workers": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Worker Status": {
+      "main": [
+        [
+          {
+            "node": "Limit2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Limit1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit1": {
+      "main": [
+        [
+          {
+            "node": "Wait 30 Sec",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Input Data for Voiceover Processing": {
+      "main": [
+        [
+          {
+            "node": "Prepare Render API Input for Voiceover",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit2": {
+      "main": [
+        [
+          {
+            "node": "Set Input Data for Voiceover Processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Render API Input for Voiceover": {
+      "main": [
+        [
+          {
+            "node": "Merge Voiceover Chunks into One mp3 File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Voiceover Chunks into One mp3 File": {
+      "main": [
+        [
+          {
+            "node": "Download Finished Voiceover",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Finished Voiceover": {
+      "main": [
+        [
+          {
+            "node": "Upload Voiceover File to Project",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Voiceover File to Project": {
+      "main": [
+        [
+          {
+            "node": "Transcribe Audio (for Captions)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe Audio (for Captions)": {
+      "main": [
+        [
+          {
+            "node": "Wait 20 Sec",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request Transcript": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Grab Transcript": {
+      "main": [
+        [
+          {
+            "node": "Shift Transcript -600ms",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JSON -> SRT-File": {
+      "main": [
+        [
+          {
+            "node": "Upload SRT-File to Project",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload SRT-File to Project": {
+      "main": [
+        [
+          {
+            "node": "Set Input Data for Final Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Render API Input for Final Video": {
+      "main": [
+        [
+          {
+            "node": "Render Final Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Input Data for Final Video": {
+      "main": [
+        [
+          {
+            "node": "Prepare Render API Input for Final Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render Final Video": {
+      "main": [
+        [
+          {
+            "node": "Download Final Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Final Video": {
+      "main": [
+        [
+          {
+            "node": "Upload Final Video to Project",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Final Video to Project": {
+      "main": [
+        [
+          {
+            "node": "Set Project Status to \"Done\"",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Project Status to \"Done\"": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shift Transcript -600ms": {
+      "main": [
+        [
+          {
+            "node": "JSON -> SRT-File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 20 Sec": {
+      "main": [
+        [
+          {
+            "node": "Request Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voiceover Chunk Workflow": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Chunks": {
+      "main": [
+        [
+          {
+            "node": "Limit1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chunk Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Execute YT upload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {
+    "trigger": [
+      {
+        "json": {
+          "Channel Table Name": "mzoriircxbwahk8",
+          "Channel Base Name": "pvnruzye7rnwmqu",
+          "Worker Table Name": "m1x92dqh5ry5xnn",
+          "Script": "Die schwere Stahltür hinter mir fiel mit einem dumpfen Schlag ins Schloss, und das Echo hallte wie ein Schlag durch die kühle, mit Öl und Staub riechende Luft, der mir sofort in die Knochen kroch. Vor mir stand David, die Hände tief in den Hosentaschen vergraben, sein Blick fixiert auf den rissigen Zementboden. Die zitternde Glühbirne über unseren Köpfen warf harte, zerfetzte Schatten über sein Gesicht, so dass er aussah wie eine Statuette aus grauem Basalt. Ich spürte, wie mein Herz hämmerte gegen die Rippen, ein dumpfer, unaufhörlicher Rhythmus, der mit der Stille in dieser Lagerhalle konkurrierte. 30 Minuten. Es waren nur noch 30 Minuten.\n\n„30 Minuten, David,“ sagte ich ohne Vorrede. Meine Stimme war ruhig, geschnitzt aus Granit, wie ich es mir angewöhnt hatte über die Jahre, über die Jahrzehnte. Sie trug durch die karge Industrieatmosphäre. „Du hast 30 Minuten, um dein Gepäck zu packen und die Koordinaten ins System einzutippen. Dann bist du weg.“\n\nDavid hob langsam den Kopf. Seine Augen waren dunkle Löcher, voller Müdigkeit und einer Art Resignation, die mir Angst machte. „Von welcher Mission redest du, Monika? Die Grenze ist dicht, die Patrouillen doppelt so dicht wie letzte Woche. Es ist Selbstmord. Ein sinnloses Ende im Schlamm.“\n\nIch zog die Schultern hoch, eine kleine, kontrollierte Bewegung. „Es ist ein Auftrag. Von oben. Vom Onkel.“\n\nEr lachte kurz, ein trockenes, ratterndes Geräusch, das mir den Rücken hinunterlief. „Der Onkel ist krank. Er verliert den Verstand. Die Medikamente machen ihn durchgeknallt. Wir können nicht auf einen halluzinierenden alten Mann hören.“\n\n„Er verliert nicht den Verstand, er verliert die Zeit,“ schnappte ich zurück, und das erste Risschen brach in meiner Granitfassade. Der Ärger, die Verzweiflung, die sich seit Tagen aufbaute, drohte auszubrechen. Ich biss die Zähne zusammen. „Und er will nicht allein sein. Er will nicht im Kreis seiner Feinde sterben.“\n\nDavid schüttelte den Kopf, als hätte eine Hand ihm die Welt aus dem Gleichgewicht gebracht. „Und deshalb sollen wir uns in eine Falle stürzen? Niemand wird diesen Wahnsinn glauben. Das ist kein Auftrag, das ist eine Exekution. Eine Selbstmordmission ohne jede Chance auf Erfolg.“\n\n„Wag es nicht,“ flüsterte ich. Plöutlich war ich nah, viel näher als ich es sollte, und ich spürte die Hitze seines Körpers durch die kühle Luft. Meine Augen funkelten kalt, geübt im Verschleiern der eigenen Tiefe. Meine Hand zuckte, als wolle ich ihn packen, ihn wachrütteln, blieb aber erstarrt in der Luft zwischen uns. „Du glaubst doch wohl nicht, ich kenne dein Opfer nicht. Ich weiß, was du damals für diesen Clan gegeben hast. Was du für Greta gegeben hast. Dein Schweigen kostet mich jetzt alles.“\n\nDie Worte hingen schwer im Raum, schwerer als der Gestank von alter Maschinenöl und kaltem Metall. David starrte mich an, die Luft zwischen uns war elektrisch geladen, prickelnd vor unausgesprochenen Anschuldigungen. Die Worte meines Fieberschwurs hingen noch im Raum. Wovon redete ich? Das war ein riskantes Spiel. Er konnte mir vorwerfen, dass ich die Vergangenheit benutze, um ihn zu manipulieren, aber ich musste es tun. Ich musste den Boden unter seinen Füßen erschüttern, sonst würde er nie bewegen.\n\n„Was ist der Preis?“ fragte er leise, seine Stimme brach fast.\n\nMein Blick wich nicht. Ich hielt ihn fest, zog jedes Gramm Autorität aus meiner Stimme, die mir über die Jahre geblieben war. „Dein Leben. Aber du überlebst.“\n\nDie Glühbirne über uns flackerte heftig, als würde sie kämpfen, bevor sie sich in eine gleichmäßige, aber schwächere Helligkeit fügte. Draußen, irgendwo hinter den hohen, rostigen Fenstern der Lagerhalle, heulte ein Schweißhund an, sein Heulen schrill und einsam in der Nacht. Die 30 Minuten tickten lautlos los, ein unsichtbarer Countdown, der wie ein Damoklesschwert über unseren Köpfen schwebte. Die Entscheidung musste jetzt fallen, hier, in diesem Moment, ohne Zeit für Zweifel.\n\n„Zwanzig Minuten,“ sagte ich leise, mehr für mich selbst als für ihn. Ich wandte mich von ihm ab und ging ein paar Schritte zum Metallregal, an dem die verstaubten Werkzeuge lagen, die seit Jahren niemand mehr angerührt hatte. Meine Finger strichen über den kalten Stahl, ein Hauch von Nostalgie, der mir schmerzhaft in die Brust stach. „Onkel Klaus hat Lungenkrebs. Stadium Vier. Drei Monate, vielleicht vier, begann ich, nachdem die Stille unaushaltbar geworden war, so schwer wie Blei. Ich lehnte mich gegen die Regale, als wäre mir die Kraft aus den Knochen gesaugt worden. Aber er fürchtet nicht den Tod. Er fürchtet, dass sein Tod das Ende des Clans bedeutet. Dass sie alle aufgerieben werden, wenn seine Kontakte abreißen, wenn die Ordnung zusammenbricht, die er über Jahrzehnte aufgebaut hat.“\n\n„Also schicken wir ihn in den sicheren Tod?“ fragte David scharf, ein Anflug von Wut in seiner Stimme. „Das ist dein Plan? Ihm eine Fantasie zu verkaufen, nur um ihn dann fallen zu lassen?“\n\n„Nein.“ Ich drehte mich um, meine Augen trafen seine. „Wir schicken ihn in den Ruhestand. Ein fiktiver Verrat, den ich organisiere, eine heldenhafte Flucht, die du ihm ermöglichst. Du bringst ihn raus, David. Du bist derjenige, der ihn in die Sicherheit bringt, wo sie ihn niemals finden. Dorthin, wo Greta bereits ist.“\n\nEr erstarrte. Sein Gesicht, das bisher nur Müdigkeit und Verzweiflung gezeigt hatte, wurde leichenblass. „Greta ist…?“\n\n„Sie ist in Sicherheit.“ Meine Stimme war jetzt weicher, voller einer schmerzhaften Zuneigung, die ich sonst niemals zeigte. „Ich habe sie vor Wochen geschickt, ohne dir etwas zu sagen, um dich nicht zu belasten. Sie weiß nichts von diesem Plan. Nur du. Und ich.“\n\nIch sah ihm an, wie die Rätselstücke in seinem Kopf zusammenfügten sich, und der Geschmack dieser Realisierung musste faul sein, wie alte Milch. Das Vertrauen, das wir Jahre lang aufgebaut hatten, bröckelte unter der Last dieser Offenbarung.\n\n„Und wer ist der Verräter?“ fragte er, und seine Stimme war kaum mehr als ein Hauch.\n\nIch hielt seinen Blick standhaft aus. Es war der schwerste Teil, der Teil, der mich schon seit Tagen wach hielt in den Nächten. „Ich. Ich habe den Deal mit den Feinden gemacht. Ich habe die Daten geleakt, die Bewegungen des Clans, die Lieferungen. Und du – du hast mich auf frischer Tat ertappt und fliehst mit dem Onkel, bevor ich dich eliminieren kann. Du bist der Held, der das Chaos gestoppt hat.“\n\nEin langes, schweres Schweigen erfüllte die Lagerhalle, unterbrochen nur vom leisen Summen der alten Maschinen in der Ferne und dem rhythmischen Heulen des Hundes. David bewegte sich nicht. Er atmete kaum. Als er endlich sprach, klang die Stimme gequetscht, entsetzt.\n\n„Du willst, dass ich dich im Stich lasse.“\n\n„Nein,“ korrigierte ich, trat einen Schritt auf ihn zu. „Ich will, dass du sie sicher bringst. Ich will, dass du Greta siehst. Ich will, dass du der Anführer wirst, der sie brauchen, wenn die Stürme vorbei sind.“\n\n„Du willst dich opfern.“ Die Erkenntnis traf ihn wie eine Faust. „Du willst, dass sie dich jagen. Du willst nicht nur fliehen. Du willst, dass sie dich tot haben. Das ist kein Plan, das ist ein Selbstmordbrief.“\n\nEr verstand es nicht. Er konnte es nicht verstehen, nicht wirklich. Nicht die Last der Jahre, nicht die Schuld, die ich für das damalige Schweigen trug. Ich musste es ihm erklären, sonst würde er es nie tun. Nicht für mich. Nicht für uns.\n\n„Es ist der einzige Weg,“ sagte ich, und meine Stimme brach ein wenig, ein winziger Riss in der Granitmauer. „Greta ist sicher. Der Onkel ist sicher. Und du… du wirst der neue Anführer sein, wenn die Stürme vorbei sind. Die Untergebenen werden dich feiern, weil du mich gestoppt hast. Dein Ruf ist gereinigt. Dein Schweigen aus der Vergangenheit wird zu einer Tat der Rache umgedeutet, nicht zu einer Schwäche.“\n\nDavid schüttelte den Kopf heftig hin und her, eine fast krampfhafte Bewegung. „Nein. Das ist Wahnsinn. Ich kann dich nicht da lassen. Ich kann dich nicht preisgeben. Greta würde mich nie verzeihen, wenn sie die Wahrheit erfahren würde. Sie würde mich hassen.“\n\n„Greta liebt dich,“ sagte ich, und zum ersten Mal in dieser Nacht brach die Kontrolle wirklich. Eine einzelne Träne, heiß und salzig, rutschte meine raue Wange hinunter, ohne dass ich sie abwehren konnte. „Und ich liebe euch beide. Deshalb muss das so sein. Das ist mein Preis für dein Schweigen damals. Für das, was ich dich damals durchgemacht habe, für die Opfer, die ich von dir verlangt habe, um uns alle zu schützen. Ich zahle es jetzt zurück. Endlich.“\n\nDer Schmerz in meiner Stimme war so alt und tief, dass ich spürte, wie er David physisch traf. Er stand an der Schwelle einer Entscheidung, die sein gesamtes Leben, seine Identität, alles zerstören würde – oder es neu erschaffen. Er sah mich an, und ich wusste, dass er die Wahrheit in meinen Augen sah, die verborgene Verletzlichkeit unter der Stahlhärte.\n\n„Fünf Minuten,“ flüsterte ich und blickte auf die alte Wanduhr an der gegenüberliegenden Wand, deren Zeiger stockten und ruckten, als würden sie die Last dieser Sekunden kaum ertragen können. „Du musst dich entscheiden, David. Glaubst du an den Plan, oder willst du hier mit mir untergehen?“\n\nEr atmete tief ein, und der Geschmack von Staub und Angst musste nach Vergangenheit schmecken. Er sah mich, die im Schatten stehen geblieben war, bereit, das Urteil zu hören, das er über mich fällte. Er sah nicht nur seine Anführerin, sondern die Frau, die ihn aufgezogen hatte, nachdem seine Eltern gefallen waren. Die Frau, die ihn damals zum Schweigen gezwungen hatte, um ihn zu schützen, um Greta zu schützen. Jetzt verlangte ich, dass er mich preisgab, um mich endlich zu befreien – aus dem Gefängnis der eigenen Schuld.\n\nDie Glühbirne flackerte wieder, diesmal endgültig. Das Licht erlosch abrupt und ließ die Lagerhalle im flackernden, grünlichen Dämmerlicht der Notstromaggregaten zurück, die irgendwo im Hintergrund brummten. Der Countdown war fast abgelaufen. Der Moment der Wahrheit.\n\n„Ich nehme den Auftrag an,“ sagte David. Seine Stimme war fest, ohne Zittern, ohne Zweifel. Es war eine Stimme, die ich noch nie so gehört hatte. „Ich bringe den Onkel in Sicherheit.“\n\nEin Atemzug, der wie ein Seufzer klang, entwich mir. Ich lehnte mich zurück gegen das Metallregal und nickte langsam, langsam. Die Erleichterung war bittersüß, schwerer als der Kummer. „Und dann?“\n\n„Dann erzähle ich der Welt, wie du dich verraten hast. Wie du versucht hast, alles zu zerstören.“ Er trat auf mich zu und legte eine Hand auf meine Schulter, einen Moment eines physischen Kontakts, der Jahre der Distanz und des Befehls wiedergutmachen sollte, ein flüchtiger Trost in der Kälte. „Aber ich werde niemals sagen, dass du uns liebst, Monika. Das ist das Geheimnis, das du mit ins Grab nimmst. Das ist dein einziges Opfer. Dein Geheimnis bleibt bei mir.“\n\nIch lehnte mich in seine Hand, spürte die Wärme seiner Haut, die Vertrautheit seiner Berührung, die mir die Augen verschloss. „Gut.“\n\nEr drehte sich um und ging auf die Tür zu, seine Schritte hallten wie Trommelschläge in der Stille. „David,“ rief ich nach ihm. Er blieb stehen, ohne sich umzudrehen, sein Rücken gerade und starr. „Sag Greta, dass ich bedauere, ihre Hochzeit verpasst zu haben. Dass ich wünschte, ich hätte sie auf dem Arm getragen.“\n\n„Du wirst sie sehen,“ antwortete er trocken und griff nach dem schweren Türgriff. „Ich schwöre es dir.“\n\n„Nein,“ flüsterte ich in der Dunkelheit, als die Tür sich hinter ihm schloss und das Tageslicht von draußen für einen Moment hereinflutete, bevor die schweren Stahltür ins Schloss fiel und alles wieder in Dunkelheit hüllte. „Aber du wirst es tun.“\n\nEr stapfte hinaus in die Nacht, die Mission begann im selben Moment, in dem die Wahl getroffen wurde. In der Ferne heulten Sirenen näher heran, ihre schrillen Töne drangen durch die dicken Wände, und im Himmel über der Lagerhalle begannen Schatten zu tanzen. Die Handlung war eingeleitet, und es gab kein Zurück mehr. Ich blieb allein zurück in der Dunkelheit, mit dem Gewicht einer Lüge, die zur Wahrheit werden sollte, und dem Echo eines Versprechens, das ich nie mehr einlösen würde.\nWir sind dran mit Kapitel 2. Ich konzentriere mich auf die Perspektive der Hauptfigur – in diesem Kapitel ist das **David**. Er ist die Person, die durch das Geschehen geht, die den Dialog mit Monika führt und die schwerwiegende Entscheidung treffen muss. Die Stimme der Erzählerin (die du in der Struktur hörst) ist **seine** innere Stimme.\n\nHier ist Kapitel 2 aus Davids Perspektive.\n\n***\n\nMein Herz hämmerte gegen die Rippen, ein wilder, verlorener Rhythmus, der jeder Minute des in der Lagerhalle verbrachten Tages standhielt. Der Gestank von Schmierfett und staubiger Kälte kroch mir in die Nase, mischte sich mit dem bitteren Geschmack von Angst. Ich starrte Monika an, die vor mir stand, eine harte, unbewegliche Figur in der schwach beleuchteten Halle. 27 Minuten. Es blieben nur noch 27 Minuten, und sie erzählte mir von Geschichten, die keinen Sinn ergaben.\n\n„Onkel Klaus hat Lungenkrebs,“ begann sie, ihre Stimme erreichte mich durch den Nebel meiner Verwirrung. Ich hatte nicht bemerkt, wie sie ihre Haltung änderte, wie sie sich gegen das kalte Metallregal lehnte, das die Wände der Lagerhalle säumte. Die Pose wirkte müde, nicht einmal sie, die Unbezwingbare, war gegen das Wüten der Krankheit gefeit. „Stadium Vier. Drei Monate, vielleicht vier. Aber er fürchtet nicht den Tod. Er fürchtet, dass sein Tod das Ende des Clans bedeutet. Dass sie alle aufgerieben werden, wenn seine Kontakte abreißen, wenn das Netzwerk, das er über vierzig Jahre geknüpft hat, einfach wegbrechen.“\n\nIch ließ die Worte auf mich wirken, ließ sie gegen die logische Mauer meines Verstands prallen. „Also schicken wir ihn in den sicheren Tod?“ riss ich aus mir heraus, Wut mischte sich mit der Verzweiflung, die seit Tagen wie eine flüchtende Hündin in mir zappelte. „Das ist dein Plan? Einem tosenden alten Mann eine Fantasie verkaufen, ihn durch die feindlichen Linien schleusen, nur um ihn dann im Schlamm versinken zu lassen? So etwas ist Mord, Monika. Nicht Rettung.“\n\nSie zuckte nicht einmal mit der Wimper. „Nein.“ Ihr Blick war starr und klar, sie riss jeden Gedanken von mir weg, bevor er überhaupt vollständig entstehen konnte. „Wir schicken ihn in den Ruhestand. Ein fiktiver Verrat, den ich organisiere, eine heldenhafte Flucht, die du ihm ermöglichst. Du bringst ihn raus, David. Du bist derjenige, der ihn in die Sicherheit bringt, wo sie ihn niemals finden. Dorthin, wo Greta bereits ist.“\n\nDie Erwähnung von Greta traf mich wie ein Schlag mit einem nassen Lappen. Stumpf, ohne vorherigen Schmerz, aber hinterlässt eine tiefe, feuchte Hilflosigkeit. Mein Herz setzte einen Schlag aus. Die Luft erstarrte mir in der Kehle. „Greta ist…?“\n\n„Sie ist in Sicherheit.“ Jetzt hörte ich den Bruch in ihrer Stimme, fein wie eine Haarspalte im Granit, aber da war er. „Ich habe sie vor Wochen geschickt, ohne dir etwas zu sagen, um dich nicht zu belasten. Sie weiß nichts von diesem Plan. Nur du. Und ich.“\n\nDer Verrat schmeckte nach einer alten Münze, die man zufällig unter der Zunge findet. Die Rätselstücke, die ich mühsam zusammengefügt hatte – Gretas plötzliche Abreise, ihr kurzer, emotionaler Anruf vor drei Wochen, in dem sie nur „Alles ist gut“ gewinselt hatte – fügten sich zu einem schrecklichen Mosaik zusammen. Und doch fehlte noch ein Stein.\n\n„Und wer ist der Verräter?“ fragte ich, und meine Stimme war mechanisch, so als ob ich eine Frage aus einem Formular abhakte.\n\nIhr Blick hielt mir stand. „Ich. Ich habe den Deal mit den Feinden gemacht. Ich habe die Daten geleakt. Lieferungen, Stützpunkte, die Namen der informellen Schöffen. Und du – du hast mich auf frischer Tat ertappt und fliehst mit dem Onkel, bevor ich dich eliminieren kann. Du bist der Held, der das Chaos gestoppt hat. Der Loyalist, der den Verrat aufgedeckt hat.“\n\nIch starrte sie an, und für einen Moment hörte ich nicht den Schweißhund draußen, nicht das Summen der Notstromaggregaten, die in der Ferne mit ihrer dröhnenden Sekundärmelodie begannen. Ich hörte nur das Weißrauschen in meinem eigenen Kopf. Ein langes, schweres Schweigen erfüllte die Lagerhalle, so massiv, dass ich fürchtete, es könnte die dicken Betonwände einreißen.\n\n„Du willst, dass ich dich im Stich lasse,“ flüsterte ich, die Worte klangen fremd, als gehörten sie einem anderen Mann. „Du willst, dass sie dich jagen. Du willst nicht nur fliehen. Du willst dich opfern. Der Clan, der Clan wird dich hinrichten, wenn er dich kriegt. Sie werden dich foltern, bis du brichst, und dann töten sie dich. Das ist kein Plan, das ist ein Selbstmordbrief, an die ganze Welt gerichtet.“\n\nSie zuckte mit der Schulter, eine kleine, faule Geste. „Es ist der einzige Weg.“ Ihre Stimme war wieder kalt, kontrolliert, die Frau mit dem Riss war verschwunden, gesperrt hinter Türen, die ich nicht öffnen konnte. „Greta ist sicher. Der Onkel ist sicher. Und du… du wirst der neue Anführer sein, wenn die Stürme vorbei sind. Die Untergebenen werden dich feiern, weil du mich gestoppt hast. Dein Ruf ist gereinigt. Dein Schweigen aus der Vergangenheit wird zu einer Tat der Rache umgedeutet. Endlich wirst du nicht mehr der Mann sein, der weggesehen hat, sondern der, der gehandelt hat.“\n\n„Nein,“ zog ich das Wort in die Länge, zog es aus meiner Kehle, als wäre es eine Wurzel, die zu tief saß. Meine Hände, die ich seit Beginn des Gesprächs in den Hosentaschen vergraben gehalten hatte, ballten sich zu Fäusten. Der Stoff spannte sich über den knöchernen Knöcheln. „Das ist Wahnsinn. Ich kann dich nicht da lassen. Ich kann dich nicht preisgeben. Greta…“\n\nDie Erinnerung an Greta blitzte auf. Ihr Lachen, so selten und wertvoll in den letzten Jahren. Die Art, wie sie Monika manchmal ansah, mit einer Mischung aus Verehrung und Furcht. Was würde sie tun, wenn sie erfuhr, dass Monika sie – uns – verraten hatte? Nein, das war gelogen. Das war nicht die Wahrheit. Aber sie würde es so glauben.\n\n„Greta würde mich nie verzeihen,“ sagte ich halblaut, mehr zu mir selbst als zu Monika. „Sie würde mich hassen.“\n\n„Greta liebt dich,“ sagte Monika, und dieses Mal brach sie. Es war kein lautes Brechen, kein Zusammenbruch theatralischer Art. Es war ein leises Zerbersten, wie eine dünne Glasscheibe, die unter dem Gewicht einer unsichtbaren Last zerbricht. „Und ich liebe euch beide. Deshalb muss das so sein.“\n\nMeine Augen weiteten sich. Tränen? Die Granitfigur lief Tränen? Ich sah es. Eine einzelne, salzige Träne rutschte ihre raue Wange hinunter, blitzte im flackernden Licht der alten Glühbirne über uns auf, bevor sie im Dunkeln des Risses in ihrer Fassade verschwand. Sie weinte nicht, sie rann nur.\n\n„Das ist dein Schweigen damals,“ fuhr sie fort, und ihre Stimme war jetzt so heiser wie sandpapier, das über rostigen Stahl geschrieben wird. „Für das, was ich dich damals durchgemacht habe. Für die Schläge, die du bekamen hast, weil du nicht gesprochen hast. Für die Jahre, in denen du dich hinter falschen Lächeln versteckten musst. Ich zahle es jetzt zurück. Endlich.“\n\nDer Schmerz, der aus ihren Worten sprang, war so alt und tief, dass ich ihn in meinen eigenen Knochen spüren konnte. Ich stand an einer Schwelle. Einer Schwelle zwischen zwei Welten. Auf der einen Seite war ein Leben in Angst, ein Leben im Versteck, ein Leben, in dem ich immer derjenige sein würde, der die Lüge lebte. Auf der anderen Seite war ein Opfer. Ein enormes, brutales Opfer, das sie mir abverlangte. Sie verlangte von mir, dass ich sie hier stehen ließ, dass ich sie den Feinden übergab, die nichts lieber tun würden, als sie zu jagen.\n\nAber in ihrem Schmerz, in dieser unerwarteten, klaffenden Wunde in ihrem glatten, eisigen Charakter, sah ich nicht nur die Macht der Anführerin, sondern die Verzweiflung der Mutter. Sie sah mich nicht als Werkzeug, sondern als Lösung. Die Lösung, die sie selbst nicht durchführen konnte, weil ihre Zuneigung zu Gretas war zu groß. Sie vertraute mir den schwierigsten Teil des Plans an: das Aufrechterhalten der Lüge.\n\nIch wandte mich von ihr ab und ging zu den alten, staubigen Papiere, die auf einem Tisch lagen, der in der Ecke stand. Ich griff nach einem Stift, einer abgeschnittenen Karbonspitze, die schon seit Jahren unbenutzt war. Meine Finger waren eiskalt, aber ruhig.\n\n„Sieben Minuten,“ sagte ich, ohne mich umzudrehen. Die Uhr an der Wand tickte etwas, aber es war schwer zu hören über dem Brummen der Aggregaten. Ich machte mich an die Arbeit. Ich schrieb die Koordinaten auf, die sie mir vorhin ins Gedächtnis eingebrannt hatte. Zahlen, Buchstaben, Codes. Ein System, das den Tod eines Mannes simulieren und das Leben eines anderen garantieren sollte.\n\n„Was machst du?“ Ihre Stimme war leise, fast verängstigt.\n\n„Ich schreibe es auf,“ antwortete ich und hörte dem Kratzen der Spitze über das raue Papier zu. Das Geräusch war entschlossen, endgültig. „Der Plan erfordert Präzision. Details. Keine Raum für Fehler. Und jeder Fehler bedeutet Tod. Für dich, für den Onkel, für Greta.“\n\nIch blätterte um. Auf der Rückseite des Blattes, verborgen unter den Staub und den offiziellen Pseudodaten, zeichnete ich einen kleinen, kaum sichtbaren Stern. Ein Zeichen für Greta. Wenn sie es je sah, würde sie wissen, dass die Wahrheit anders war. Dass ich keine unbestrafte Entscheidung traf.\n\n„Das ist ein Versprechen,“ sagte ich, als ich das Blatt zusammenfaltete und es in meine Innentasche schob. Es schmeckte wie ein Ehevertrag mit dem Teufel. „Ein Versprechen an dich. An sie.“\n\nIch drehte mich um und sah sie direkt an. Das war der Moment, in dem ich wusste, dass ich die Entscheidung getroffen hatte. Die 30 Minuten waren abgelaufen, aber die Zeit schien stillgestanden zu sein, nur für uns. Die Engel der Stille zählten nicht mehr mit.\n\n„Ich nehme den Auftrag an,“ sagte ich, und meine Stimme trug den festen, metallenen Klang, den sie von mir gewohnt war, aber mit einer neuen Tiefe, einer neuen Last. „Ich bringe den Onkel in Sicherheit. Und dann…“ Ich zögerte, sammelte meine letzten Kräfte. „Dann erzähle ich der Welt, wie du dich verraten hast. Wie du versucht hast, alles zu zerstören. Das ist die Geschichte, die wir spielen müssen.“\n\nSie nickte langsam, ein pfeifendes Geräusch entwich ihr. „Gut.“\n\nIch ging an ihr vorbei zur schweren Stahltür, die wie eine Barriere wirken sollte, aber jetzt eine Rettungsweg war. Ich legte meine Hand auf den kalten Griff.\n\n„David,“ rief sie nach.\n\nIch blieb stehen, den Rücken noch zu ihr gewandt. Der Griff war metallisch kalt und kletterte mir wie eine Eisschicht über die Haut.\n\n„Sag Greta…“ Sie zögerte. „Sag Greta, dass ich bedauere, ihre Hochzeit verpasst zu haben. Und dass ich wünschte, ich hätte sie auf dem Arm getragen, als sie klein war.“\n\nIch schloss für einen Moment die Augen. Die Erinnerung an Greta, in ihrem weißen Hochzeitskleid, ohne Monika an ihrer Seite. Das damals erzeugte ein Loch in uns allen, das niemals zugewachsen war. Jetzt patchte Monika es mit dieser Nachricht.\n\n„Du wirst sie sehen,“ antwortete ich und zog die Tür auf. Draußen tobte eine andere Welt, eine Welt, die mich erwartete. Die Nachtluft schlug mir ins Gesicht, kalt und scharf. „Ich schwöre es dir.“\n\n„Nein,“ flüsterte sie im flackernden Halbschatten der Lagerhalle, als sich die Tür hinter mir schloss und das Geräusch der Stadt in meine Ohren drang, lauter und gefährlicher als je zuvor. „Aber du wirst es tun.“\n\nIch trat hinaus in die Dunkelheit, der Wind zerriss meine Kleider. Vor mir lag der Stahl der Sirenen, die in der Ferne näher rückten, und im Himmel tanzten die Schatten einer ungewissen Zukunft. Die Mission hatte begonnen, im selben Moment, in dem ich die Wahl getroffen hatte. Es gab kein Zurück mehr. Nur den Schatten meines Weges, der durch den Feind führte, und das kaum sichtbare Zeichen an meinem Blatt Papier, das mir allein erlaubte, weiterzugehen, ohne zu zerbrechen.\nDie Entscheidung war gefallen, doch die Worte klangen noch fremd in meiner eigenen Kehle. \"Ich nehme den Auftrag an.\" Jeder Zentimeter meines Körpers sträubte sich dagegen, doch mein Geist, den sie so geschickt bearbeitet hatte, gab den Befehl weiter. Die Glühbirne über uns war endgültig ausgegangen, erstickt im zischen der herannahenden Sirenen, die nun wie Dämonen durch die Nacht heulten. Das flackernde Rot und Blau warf seltsame, rotierende Muster durch die hohen, staubigen Fenster der Lagerhalle, malte mich und Monika in düstere, pulsierende Farben, aus denen wir fast zu Wänden der Halle selbst zu werden schienen.\n\nIch sah sie im Rotlichtschimmer. Monika. Nicht die Stahlfigur, nicht die Befehlshaberin. Sondern nur noch eine Frau, die gegen das Metallregal gelehnt stand, als hätte ihr jemand die Knochen aus dem Körper gerissen. Ihre Tränen glitzerten wie zerbrochene Kristalle im flackernden Licht. Der Schmerz in ihrem Gesicht war so real, so alt, dass ich ihn kaum ertragen konnte. Er brannte auf meiner Netzhaut. \"Zwanzig Minuten,\" murmelte ich mehr zu mir selbst, während ich mich langsam zu ihr umdrehte. Die Luft zwischen uns war mit dem schweren Vakuum gesättigt, das die getroffene Entscheidung hinterließ. Es war nicht mehr \"ob\", sondern nur noch \"wie\".\n\n\"Ich nehme den Auftrag an,\" wiederholte ich, und dieses Mal klang meine Stimme anders. Fester. Nicht von Angst, sondern von einer seltsamen, kalten Resignation durchdrungen. \"Ich bringe den Onkel in Sicherheit.\"\n\nSie atmete tief ein. Ich sah, wie sich ihre Brust hob und senkte, wie ein leeres Gefäß, das versucht, Luft zu saugen. Der Seufzer, der ihr entwich, klang nicht nach Triumph, sondern nach Erleichterung. Und nach Schmerz. So viel Schmerz. \"Und dann?\" fragte sie leise, fast fragend, als könnte ihre Zukunft davon abhängen, was ich als Nächstes tat.\n\nIch trat einen Schritt auf sie zu. Die Wärme ihres Körpers, die ich die ganze Zeit gefühlt hatte, wurde plötzlich zu einer physischen Präsenz, die mich zwang, näher zu treten. \"Dann erzähle ich der Welt, wie du dich verraten hast,\" sagte ich, und jeder Satz fühlte sich an wie ein Schluck Wasser aus einem Glas voll Steine. \"Wie du versucht hast, alles zu zerstören.\" Dann bewegte ich meine Hand, zitternd leicht, bis sie ihre Schulter berührte. Das Gewebe ihres Sackrocks war rau und alt, unter ihm spürte ich das knochige Hervortreten. Dieser Kontakt, dieser physische Beweis, dass wir noch existierten, dass wir noch hier standen, war das Einzige, was den schrecklichen Lärm der Sirenen übertönen konnte. \"Aber ich werde niemals sagen, dass du uns liebst, Monika,\" flüsterte ich ihr direkt ins Ohr. \"Das ist das Geheimnis, das du mit ins Grab nimmst. Dein einziges Opfer. Deine Größe bleibt bei mir.\"\n\nSie lehnte sich nicht nur gegen mein Gewicht, sie lehnte sich gegen meine Existenz. Ein leises, wimmerndes Geräusch entwich ihr, kaum hörbar über den Sirenen. \"Gut,\" sagte sie. Ein Wort. Ein Einverständnis. Ein Abschied.\n\nIch zog meine Hand zurück, als würde ein electrical Shock durch mich hindurchgehen. Der Moment war zu Ende. Die Entscheidung war gesetzt. Ich drehte mich um und ging. Meine Schritte hallten durch die Lagerhalle, die nun zu einem symbolischen Gefängnis wurde, das ich gerade verließ. Die schwere Stahltür grub sich tief in die Zarge, als ich den Griff krallte. Meine Finger klammerten sich daran fest, als könnte mich dieser Griff noch festhalten, mich vor der Welt draußen beschützen. Aber es war zu spät. Die Zeit war abgelaufen.\n\n\"David,\" ihre Stimme traf meinen Rücken, mir gingen die Gänsehaut über die Wirbelsäule. Ich blieb stehen, ohne mich umzudrehen. So blieb sie ein Traum, eine Projektion. \"Sag Greta,\" begann sie, und die Stimme brach mitten im Satz, \"Sag Greta, dass ich bedauere, ihre Hochzeit verpasst zu haben. Und dass ich wünschte, ich hätte sie auf dem Arm getragen, als sie klein war.\"\n\nDie Erinnerung traf mich wie ein Schlag. Greta. In ihrem weißen Kleid. Den Ring an ihrer Hand. Wir alle hatten so lange geschwiegen, so lange uns versteckt, dass die Wahrheit zerschmolzen war wie Eis in der Sonne. Nun wirkte sie wieder zusammen, neu, makellos, aber mit einem bitteren Beigeschmack. \"Du wirst sie sehen,\" sagte ich und zog die Tür auf. Das kalte, schneidende Stromluft der Stadt schlug mir ins Gesicht, spitz wie Glas. Die Atmosphäre der Nacht erfüllte mich, eine Mischung aus Benzin, Abgasen und der Eisenblume der umliegenden Lagerhallen. Die Sirenen schien, als wären sie jetzt direkt vor der Tür. \"Ich schwöre es dir.\"\n\nIch ließ die Tür hinter mir zuschlagen. Das massive \"KLACK\" schloss alle Vergangenheit hinter mir ab. Vor mir lag nur die Dunkelheit, die von den rotierenden Blitzen zerrissen wurde. Ich stand auf dem kleinen Vorplatz der Lagerhalle, umgeben von zerbrochenem Kies und rostigen Ölflecken. In der Ferne sah ich die silhouetten von zwei Polizeifahrzeugen, die langsam um die Ecke bogen, ihr Licht einschalteten und die Stille der nächtlichen Industriezone mit ihrem schrillen Geschrei durchbrachen. Sie wussten, dass hier etwas vor sich ging. Sie wussten nicht, was.\n\nIch zog die Kapuze meines Hoodies hoch, verschwand in der eigenen Dunkelheit. Dann begann ich zu laufen. Nicht schnell, nicht wütend. Ich bewegte mich mit der gelassenen, zielgerichteten Determination eines Mannes, der wusste, dass es kein Zurück mehr gab. Ich rannte nicht vor den Sirenen weg; ich rannte *mit* ihnen in die gleiche Richtung, auf meinen vorher festgelegten Weg, wie von Monika vorgeschrieben. Jeder Schritt war ein Abstieg in die Narrenkapelle, zu der sie uns gezwungen hatte.\n\nDie Sirenen kamen näher, ihre Frequenz schärfte sich, bis sie ein einziges, hallendes Heulen bildete, das in den engen Straßen zwischen den Lagern widerhallte. Ich bog in eine Gasse links ab, wo ein riesiger Müllcontainer stand, versteckt im Schatten eines unbewohnten Gebäudes. Draußen war das Rote und Blaue nun hell, umriss die Konturen meiner Verfolger, die langsam auf die Lagerhalle zugestürmt kamen. Ich war sicher. Im Moment.\n\nIch griff in meine Innentasche und zog das gefaltete Blatt Papier hervor, das ich vorhin geschrieben hatte. Die Ecken waren bereits weich von der Feuchtigkeit meines Schweißes. Ich entfaltete es sorgfältig im Schutz des Containers. Das flackernde Licht der Sirenen, das durch die Ritzen des Containers drang, fiel auf die schwarzen Striche. Koordinaten. Ein Plan. Und in der unteren rechten Ecke, kaum sichtbar, stand das kleine, hingekrakelte Sternzeichen. Ein Zeichen für Greta. Ein Zeichen, dass ich nicht weggerannt war. Ein Zeichen, dass ich für sie kämpfte, auch wenn sie es nie erfahren würde.\n\nMein Herz hämmerte nicht mehr wild, es schlug nur noch rhythmisch, hart wie eine Eisenplatte, die auf Stein fällt. Ich wandte mich ab von den Sirenen, die nun vor der Halle gestoppt waren. Ich hörte Schritte, Rufe, das Öffnen der schweren Tür. Ich hörte eine Schreie – Monikas Schrei, laut und kalt, wie ein Befehl oder eine Verachtung. Ich spürte keinen Triumph, nur eine leere, kalte Trauer, die in meinem Magen lag.\n\nIch rannte weiter. Weg von dieser Straße, weg von dem, was dort passierte. Die Entscheidung war gefallen. Die Mission begann. Ich rannte durch die verlassenen Straßen der Stadt, ein Geist in einem zerrissenen Tuch, getrieben von einem Versprechen, das ich einem sterbenden Mann gab, und einem Geheimnis, das ich für eine Frau, die ich liebte, bewahren würde. Die Sirenen waren nicht mehr zu hören, nur noch mein eigener, gedämpfter Atem und das rhythmische Klopfen meiner Füße auf dem Asphalt. Die Dunkelheit schluckte mich langsam, und ich ließ es geschehen. Es gab kein Zurück mehr. Es gab nur noch den Weg nach vorn.",
+          "Storage Bucket": "youtube-assets-storage-bucket",
+          "Videos Folder Path": "German/RememberAndForgive/path",
+          "Project Name": "the-30-minute-dare-who-says-yes",
+          "Overlay Video": "general-assets/overlay",
+          "Video Render API": "http://46.224.157.163:8081",
+          "Id": "27"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "versionId": "42a45a40-4ce6-4027-af35-543591175314",
+  "activeVersionId": "42a45a40-4ce6-4027-af35-543591175314",
+  "triggerCount": 0,
+  "shared": [
+    {
+      "updatedAt": "2025-12-28T15:52:37.640Z",
+      "createdAt": "2025-12-28T15:52:37.640Z",
+      "role": "workflow:owner",
+      "workflowId": "wOqJi3lWV82TczNY",
+      "projectId": "M3enN1bS40Alk4VU"
+    }
+  ],
+  "activeVersion": {
+    "updatedAt": "2026-01-17T13:32:09.803Z",
+    "createdAt": "2026-01-17T13:32:07.540Z",
+    "versionId": "42a45a40-4ce6-4027-af35-543591175314",
+    "workflowId": "wOqJi3lWV82TczNY",
+    "nodes": [
+      {
+        "parameters": {
+          "inputSource": "passthrough"
+        },
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.1,
+        "position": [
+          -1616,
+          496
+        ],
+        "id": "2877cb72-0c9a-450c-93be-c447a821174c",
+        "name": "trigger"
+      },
+      {
+        "parameters": {
+          "fieldsToAggregate": {
+            "fieldToAggregate": [
+              {
+                "fieldToAggregate": "Worker Status"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.aggregate",
+        "typeVersion": 1,
+        "position": [
+          -496,
+          224
+        ],
+        "id": "20013d89-4f0b-4a36-a08e-c8ae9c1ff6cc",
+        "name": "Aggregate"
+      },
+      {
+        "parameters": {
+          "rules": {
+            "values": [
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.status }}",
+                      "rightValue": "completed",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      },
+                      "id": "71a247f5-23dd-47be-bd3c-6e880f9191ae"
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "completed"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "3b5c4917-38c4-42a0-aa23-e86e457e7001",
+                      "leftValue": "={{ $json.status }}",
+                      "rightValue": "completed",
+                      "operator": {
+                        "type": "string",
+                        "operation": "notEquals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "processing"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3.2,
+        "position": [
+          384,
+          256
+        ],
+        "id": "c9e308a5-3414-4054-87ea-7d691f49c8d0",
+        "name": "Switch"
+      },
+      {
+        "parameters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "N9ghovbE6K7hZY5C",
+            "mode": "id",
+            "cachedResultUrl": "/workflow/N9ghovbE6K7hZY5C"
+          },
+          "workflowInputs": {
+            "mappingMode": "defineBelow",
+            "value": {},
+            "matchingColumns": [],
+            "schema": [],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": true
+          },
+          "options": {
+            "waitForSubWorkflow": false
+          }
+        },
+        "type": "n8n-nodes-base.executeWorkflow",
+        "typeVersion": 1.2,
+        "position": [
+          -1440,
+          496
+        ],
+        "id": "f151f90b-efb9-4445-a47b-00360738859f",
+        "name": "B-Roll Image Generation"
+      },
+      {
+        "parameters": {
+          "jsCode": "// Access the input script from the trigger node\nconst script = $('trigger').first().json.Script;\n\n// Function to split the text into sentences, preserving punctuation and following whitespace\nfunction splitIntoSentences(text) {\n  const sentences = [];\n  let start = 0;\n  const regex = /([.!?])(\\s+)/g;\n  let match;\n  while ((match = regex.exec(text)) !== null) {\n    sentences.push(text.substring(start, match.index + match[0].length));\n    start = match.index + match[0].length;\n  }\n  if (start < text.length) {\n    sentences.push(text.substring(start));\n  }\n  return sentences;\n}\n\n// Chunking parameters: aim for around 1300 characters, allowing up to +50 to finish a sentence\nconst targetSize = 1300;\nconst maxSize = targetSize + 50;\n\n// Split the script into sentences\nconst sentences = splitIntoSentences(script);\n\n// Build chunk texts\nconst chunkTexts = [];\nlet currentChunk = '';\n\nfor (let sentence of sentences) {\n  if (currentChunk.length + sentence.length <= maxSize) {\n    currentChunk += sentence;\n  } else {\n    if (currentChunk.length > 0) {\n      chunkTexts.push(currentChunk);\n    }\n    currentChunk = sentence;\n  }\n}\n\n// Add the last chunk text if any\nif (currentChunk.length > 0) {\n  chunkTexts.push(currentChunk);\n}\n\n// Now create chunks with total\nconst totalChunks = chunkTexts.length;\nconst chunks = chunkTexts.map((text, index) => ({\n  json: {\n    chunkNumber: index + 1,\n    totalChunks,\n    text\n  }\n}));\n\nreturn chunks;"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -1232,
+          496
+        ],
+        "id": "25471c6a-a4c7-4ff4-b425-05a35c7f3228",
+        "name": "Split Script into Chunks"
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "33df23a1-d16d-4bc6-b58d-28c77cff43db",
+                "name": "Chunk Number",
+                "value": "={{ $json.chunkNumber }}",
+                "type": "string"
+              },
+              {
+                "id": "66f7e28f-e27d-41f0-a72a-76ad20192b48",
+                "name": "Chunk Script",
+                "value": "={{ $json.text }}",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          -848,
+          544
+        ],
+        "id": "1c9dc867-f47a-442f-8378-ca0c2a2289ae",
+        "name": "Chunk Data"
+      },
+      {
+        "parameters": {
+          "authentication": "nocoDbApiToken",
+          "operation": "getAll",
+          "projectId": "={{ $('trigger').first().json['Channel Base Name'] }}",
+          "table": "={{ $('trigger').first().json['Worker Table Name'] }}",
+          "returnAll": true,
+          "options": {}
+        },
+        "type": "n8n-nodes-base.nocoDb",
+        "typeVersion": 3,
+        "position": [
+          -704,
+          640
+        ],
+        "id": "e1232fae-4bb6-4f50-889c-58210a4292f0",
+        "name": "Get All Workers",
+        "credentials": {
+          "nocoDbApiToken": {
+            "id": "WmN6hkn9R0ppwpbH",
+            "name": "NocoDB Token account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "rules": {
+            "values": [
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json['Worker Status'] }}",
+                      "rightValue": "Ready",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      },
+                      "id": "22e90a7b-932f-4f56-b16f-bcd8f369335f"
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "Worker Available"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "47c88a33-5ec0-4035-a5e7-0cc68fd6154d",
+                      "leftValue": "={{ $json['Worker Status'] }}",
+                      "rightValue": "Processing",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals",
+                        "name": "filter.operator.equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "Workers Busy"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3.2,
+        "position": [
+          -528,
+          640
+        ],
+        "id": "e46f8691-8ff3-448d-bf48-968050d18f1a",
+        "name": "Check for \"Ready\" Workers"
+      },
+      {
+        "parameters": {},
+        "type": "n8n-nodes-base.limit",
+        "typeVersion": 1,
+        "position": [
+          -384,
+          736
+        ],
+        "id": "edf426e4-b04e-45e6-b0b8-05fa43f7c524",
+        "name": "Limit"
+      },
+      {
+        "parameters": {
+          "amount": 10
+        },
+        "type": "n8n-nodes-base.wait",
+        "typeVersion": 1.1,
+        "position": [
+          -224,
+          736
+        ],
+        "id": "3c98ca49-9d62-4de5-8103-3ba19bf04238",
+        "name": "Check Again in 10 Sec",
+        "webhookId": "de157212-b0bf-4ed3-9441-a84bb32a46e1"
+      },
+      {
+        "parameters": {
+          "mode": "combine",
+          "combineBy": "combineByPosition",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.merge",
+        "typeVersion": 3.2,
+        "position": [
+          -224,
+          560
+        ],
+        "id": "e7e32c6a-2aee-4b01-8fea-e4ee2f840615",
+        "name": "Get Worker"
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "aa199097-ca6c-43d7-afce-a0a70be62df9",
+                "name": "Chunk Number",
+                "value": "={{ $json['Chunk Number'] }}",
+                "type": "string"
+              },
+              {
+                "id": "78ce07e7-2794-4988-9db1-49bd96a2c0b9",
+                "name": "Chunk Script",
+                "value": "={{ $json['Chunk Script'] }}",
+                "type": "string"
+              },
+              {
+                "id": "6bc794a0-4836-4290-85cd-165832d48cd0",
+                "name": "Id",
+                "value": "={{ $json.Id }}",
+                "type": "string"
+              },
+              {
+                "id": "6269efef-c1ff-4cd4-9317-f8d66482ab9a",
+                "name": "Worker Table Name",
+                "value": "={{ $('trigger').first().json['Worker Table Name'] }}",
+                "type": "string"
+              },
+              {
+                "id": "df32d451-72bc-4271-abcb-4c5ba918c89c",
+                "name": "Channel Base Name",
+                "value": "={{ $('trigger').first().json['Channel Base Name'] }}",
+                "type": "string"
+              },
+              {
+                "id": "c457a9b5-4cb7-4849-97a5-34f307a163d9",
+                "name": "Storage Bucket",
+                "value": "={{ $('trigger').first().json['Storage Bucket'] }}",
+                "type": "string"
+              },
+              {
+                "id": "097bbfc8-7d42-45e3-8a81-a5d5e0be2df5",
+                "name": "Videos Folder Path",
+                "value": "={{ $('trigger').first().json['Videos Folder Path'] }}",
+                "type": "string"
+              },
+              {
+                "id": "aaa6455c-a926-4561-9c43-a852b841b577",
+                "name": "Project Name",
+                "value": "={{ $('trigger').first().json['Project Name'] }}",
+                "type": "string"
+              },
+              {
+                "id": "faafe1a9-21bc-4725-9da1-330d4bcc63cb",
+                "name": "VideoId",
+                "value": "={{ $('trigger').first().json['Id'] }}",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          0,
+          496
+        ],
+        "id": "15adb702-800c-472e-a038-736ad34aa796",
+        "name": "Set Input Data for Chunk"
+      },
+      {
+        "parameters": {
+          "authentication": "nocoDbApiToken",
+          "operation": "update",
+          "projectId": "={{ $('trigger').first().json['Channel Base Name'] }}",
+          "table": "={{ $('trigger').first().json['Worker Table Name'] }}",
+          "fieldsUi": {
+            "fieldValues": [
+              {
+                "fieldName": "Id",
+                "fieldValue": "={{ $json.Id }}"
+              },
+              {
+                "fieldName": "=Worker Status",
+                "fieldValue": "Processing"
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.nocoDb",
+        "typeVersion": 3,
+        "position": [
+          0,
+          656
+        ],
+        "id": "bc5f5bbf-2644-4b89-99b5-a2ed77f1d0de",
+        "name": "Set Status from \"Ready\" to \"Processing\"",
+        "credentials": {
+          "nocoDbApiToken": {
+            "id": "WmN6hkn9R0ppwpbH",
+            "name": "NocoDB Token account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "mode": "chooseBranch"
+        },
+        "type": "n8n-nodes-base.merge",
+        "typeVersion": 3.2,
+        "position": [
+          208,
+          576
+        ],
+        "id": "ccff6fb7-38d5-4475-a845-7a1a9853fc76",
+        "name": "Wait for both Paths to Finish"
+      },
+      {
+        "parameters": {
+          "amount": 30
+        },
+        "type": "n8n-nodes-base.wait",
+        "typeVersion": 1.1,
+        "position": [
+          -784,
+          224
+        ],
+        "id": "4c83c2b0-8254-46d7-b264-5f1589fcce3c",
+        "name": "Wait 30 Sec",
+        "webhookId": "f31a5214-e4a8-47c0-9020-41496b80676b"
+      },
+      {
+        "parameters": {
+          "authentication": "nocoDbApiToken",
+          "operation": "getAll",
+          "projectId": "={{ $('trigger').first().json['Channel Base Name'] }}",
+          "table": "={{ $('trigger').first().json['Worker Table Name'] }}",
+          "returnAll": true,
+          "options": {}
+        },
+        "type": "n8n-nodes-base.nocoDb",
+        "typeVersion": 3,
+        "position": [
+          -640,
+          224
+        ],
+        "id": "f00ffd25-d5c6-4add-ba10-9400ab64bc8d",
+        "name": "Grab All Workers",
+        "credentials": {
+          "nocoDbApiToken": {
+            "id": "WmN6hkn9R0ppwpbH",
+            "name": "NocoDB Token account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "rules": {
+            "values": [
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "leftValue": "={{ JSON.stringify($json['Worker Status']) }}",
+                      "rightValue": "Processing",
+                      "operator": {
+                        "type": "string",
+                        "operation": "notContains"
+                      },
+                      "id": "22e90a7b-932f-4f56-b16f-bcd8f369335f"
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "Worker Available"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "47c88a33-5ec0-4035-a5e7-0cc68fd6154d",
+                      "leftValue": "={{ JSON.stringify($json['Worker Status']) }}",
+                      "rightValue": "Processing",
+                      "operator": {
+                        "type": "string",
+                        "operation": "contains"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "Workers Busy"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3.2,
+        "position": [
+          -336,
+          224
+        ],
+        "id": "e8e7098c-21a6-49a5-9b0a-b629020f1a27",
+        "name": "Check Worker Status"
+      },
+      {
+        "parameters": {},
+        "type": "n8n-nodes-base.limit",
+        "typeVersion": 1,
+        "position": [
+          -928,
+          224
+        ],
+        "id": "d548a632-3958-4be9-8071-58adff64b340",
+        "name": "Limit1"
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "ecfcc336-1d1b-4d7e-9c03-712d555279e1",
+                "name": "Total Chunk Number",
+                "value": "={{ $('Split Script into Chunks').first().json.totalChunks }}",
+                "type": "string"
+              },
+              {
+                "id": "ad6c14d5-7fd0-40d9-923c-827fb5e41570",
+                "name": "Voiceover Chunk Download URL",
+                "value": "=http://minio:9000/{{ $('trigger').first().json['Storage Bucket'] }}/{{ $('trigger').first().json['Videos Folder Path'] }}/{{ $('trigger').first().json['Project Name'] }}-{{ $('trigger').first().json['Id'] }}/voiceover/",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          96,
+          0
+        ],
+        "id": "e716b9df-44b7-4b79-9698-62bea39e3dff",
+        "name": "Set Input Data for Voiceover Processing"
+      },
+      {
+        "parameters": {},
+        "type": "n8n-nodes-base.limit",
+        "typeVersion": 1,
+        "position": [
+          -64,
+          0
+        ],
+        "id": "f14a0aa7-8e7c-4e33-abeb-56f0f687f31d",
+        "name": "Limit2"
+      },
+      {
+        "parameters": {
+          "jsCode": "// Assuming input is a single item with json like your data:\n// { \"Total Chunk Number\": \"6\", \"Voiceover Chunk Download URL\": \"http://...\" }\n// If your input is an array, access items[0].json\nconst data = items[0].json; // Or adjust if multiple items\nconst totalChunks = parseInt(data[\"Total Chunk Number\"], 10);\nconst basePath = data[\"Voiceover Chunk Download URL\"];\n// Generate input objects: [{ file_url: basePath + \"audio-chunk-1.mp3\", options: [{option: \"-f\", argument: \"mp3\"}] }, ...]\nconst inputs = [];\nfor (let i = 1; i <= totalChunks; i++) {\n  inputs.push({\n    file_url: `${basePath}audio-chunk-${i}.mp3`,\n    options: [{ option: \"-f\", argument: \"mp3\" }]\n  });\n}\n// Build the filter_complex string for audio concatenation: [0:a][1:a]...concat=n=total:v=0:a=1 [a]\nconst filterInputs = inputs.map((_, index) => `[${index}:a]`).join('');\nconst concatFilter = `${filterInputs}concat=n=${totalChunks}:v=0:a=1 [a]`;\n// Filters array\nconst filters = [{ filter: concatFilter }];\n// Outputs: map to [a], encode to MP3\nconst outputs = [\n  {\n    options: [\n      { option: \"-map\", argument: \"[a]\" },\n      { option: \"-c:a\", argument: \"libmp3lame\" },\n      { option: \"-b:a\", argument: \"128k\" }\n    ]\n  }\n];\n// Optional: Add global options like -y to overwrite, -strict -2, and increase probesize/analyzeduration\nconst globalOptions = [\n  { option: \"-y\" },\n  { option: \"-strict\", argument: \"-2\" },\n  { option: \"-probesize\", argument: \"50000000\" },\n  { option: \"-analyzeduration\", argument: \"100000000\" }\n];\n// Return the structured payload for /v1/ffmpeg/compose\nreturn [\n  {\n    json: {\n      inputs: inputs,\n      filters: filters,\n      outputs: outputs,\n      global_options: globalOptions\n    }\n  }\n];"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          288,
+          0
+        ],
+        "id": "06e9b6b9-88e5-4e6d-8051-04c7143f23f1",
+        "name": "Prepare Render API Input for Voiceover"
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "=http://nca-toolkit:8080/v1/ffmpeg/compose",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpHeaderAuth",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify($json) }}",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          512,
+          0
+        ],
+        "id": "2c2360f8-66c8-4bb8-9f9f-52b64c81da0f",
+        "name": "Merge Voiceover Chunks into One mp3 File",
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "Q08zMEaLNW0V3dVX",
+            "name": "NCA"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "url": "=http://{{ $json.response[0].file_url.replace(\"http://minio\", $('trigger').first().json['Video Render API'].replace('http://', '').replace(':8081', '')) }}",
+          "options": {
+            "response": {
+              "response": {
+                "responseFormat": "file"
+              }
+            }
+          }
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          720,
+          0
+        ],
+        "id": "feb38e98-d465-4107-9698-857b1cdcc27f",
+        "name": "Download Finished Voiceover"
+      },
+      {
+        "parameters": {
+          "operation": "upload",
+          "bucketName": "={{ $('trigger').first().json['Storage Bucket'] }}",
+          "fileName": "={{ $('trigger').first().json['Videos Folder Path'] }}/{{ $('trigger').first().json['Project Name'] }}-{{ $('trigger').first().json['Id'] }}/voiceover/complete-voiceover.mp3",
+          "additionalFields": {}
+        },
+        "type": "n8n-nodes-base.s3",
+        "typeVersion": 1,
+        "position": [
+          912,
+          0
+        ],
+        "id": "171527c7-4fed-4991-af37-efbf17d53c16",
+        "name": "Upload Voiceover File to Project",
+        "credentials": {
+          "s3": {
+            "id": "Y6VNSCdFMLPaZDcm",
+            "name": "S3 account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "https://api.assemblyai.com/v2/transcript",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Authorization",
+                "value": "Bearer YOUR_TOKEN"
+              },
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "sendBody": true,
+          "bodyParameters": {
+            "parameters": [
+              {
+                "name": "audio_url",
+                "value": "=http://{{ $('Merge Voiceover Chunks into One mp3 File').first().json.response[0].file_url.replace(\"http://minio\", $('trigger').first().json['Video Render API'].replace('http://', '').replace(':8081', '')) }}"
+              },
+              {
+                "name": "language_code",
+                "value": "de"
+              },
+              {
+                "name": "punctuate",
+                "value": "true"
+              },
+              {
+                "name": "format_text",
+                "value": "true"
+              },
+              {
+                "name": "disfluencies",
+                "value": "false"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          -64,
+          256
+        ],
+        "id": "e5db4ad7-400b-42e1-a436-d19cd96ebf15",
+        "name": "Transcribe Audio (for Captions)"
+      },
+      {
+        "parameters": {
+          "url": "=https://api.assemblyai.com/v2/transcript/{{ $json.id }}",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Authorization",
+                "value": "Bearer YOUR_TOKEN"
+              },
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          240,
+          256
+        ],
+        "id": "09df6613-b6a8-43f7-92dd-79b1a17c55bb",
+        "name": "Request Transcript"
+      },
+      {
+        "parameters": {
+          "url": "=https://api.assemblyai.com/v2/transcript/{{ $json.id }}/srt",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Authorization",
+                "value": "Bearer YOUR_TOKEN"
+              },
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "sendBody": true,
+          "bodyParameters": {
+            "parameters": [
+              {
+                "name": "chars_per_caption",
+                "value": "42"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          576,
+          240
+        ],
+        "id": "78ffdfc6-667b-449f-9633-b2e1c4145a7a",
+        "name": "Grab Transcript"
+      },
+      {
+        "parameters": {
+          "operation": "toText",
+          "sourceProperty": "srt",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.convertToFile",
+        "typeVersion": 1.1,
+        "position": [
+          928,
+          240
+        ],
+        "id": "73fecd8e-85ba-4d51-8497-61674c160665",
+        "name": "JSON -> SRT-File"
+      },
+      {
+        "parameters": {
+          "operation": "upload",
+          "bucketName": "={{ $('trigger').first().json['Storage Bucket'] }}",
+          "fileName": "={{ $('trigger').first().json['Videos Folder Path'] }}/{{ $('trigger').first().json['Project Name'] }}-{{ $('trigger').first().json['Id'] }}/voiceover/transcript.srt",
+          "additionalFields": {}
+        },
+        "type": "n8n-nodes-base.s3",
+        "typeVersion": 1,
+        "position": [
+          1104,
+          240
+        ],
+        "id": "552b0836-66e2-48e2-9ecc-96db59ddfbd4",
+        "name": "Upload SRT-File to Project",
+        "credentials": {
+          "s3": {
+            "id": "Y6VNSCdFMLPaZDcm",
+            "name": "S3 account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "/**********************************************************************\n * ❌ OLD VERSION (WITH OVERLAY) — COMMENTED FOR REFERENCE ONLY\n * This version FAILS if overlay input is not provided\n **********************************************************************/\n\n// const loopVideoUrl = $input.item.json['Loop Video Download URL'];\n// const audioUrl = $input.item.json['Voiceover Download URL'];\n// const overlayPath = $input.item.json['Overlay Download URL'];\n// const srtUrl = $input.item.json['SRT Download URL'];\n\n// const inputs = [\n//   { file_url: loopVideoUrl }, // 0: background video\n//   { file_url: audioUrl },     // 1: audio\n//   { file_url: overlayPath }   // 2: overlay video\n// ];\n\n// const audioIndex = 1;\n\n// let filterComplex = \"[0:v]loop=-1:size=1800:start=0[mainloop];\";\n// filterComplex += \"[2:v]loop=-1:size=481:start=0[overlayloop];\";\n// filterComplex += \"[overlayloop]colorkey=0x000000:0.3:0.1[keyed];\";\n// filterComplex += \"[mainloop][keyed]overlay=x=0:y=0[vout];\";\n// filterComplex += `[vout]subtitles='${srtUrl}':force_style='FontSize=30,PrimaryColour=&H00FFFF&,Alignment=2'[vout]`;\n\n// const outputOptions = [\n//   { option: \"-map\", argument: \"[vout]\" },\n//   { option: \"-map\", argument: `${audioIndex}:a` },\n//   { option: \"-c:v\", argument: \"libx264\" },\n//   { option: \"-crf\", argument: \"23\" },\n//   { option: \"-preset\", argument: \"medium\" },\n//   { option: \"-c:a\", argument: \"aac\" },\n//   { option: \"-b:a\", argument: \"192k\" },\n//   { option: \"-shortest\" },\n//   { option: \"-f\", argument: \"mp4\" }\n// ];\n\n// const payload = {\n//   inputs: inputs,\n//   filters: [{ filter: filterComplex }],\n//   outputs: [{ options: outputOptions }],\n//   metadata: {\n//     thumbnail: true,\n//     filesize: true,\n//     duration: true,\n//     bitrate: true,\n//     encoder: true\n//   },\n//   id: \"composed_video_\" + Date.now()\n// };\n\n// return payload;\n\n\n/**********************************************************************\n *  NEW VERSION (NO OVERLAY) — CORRECT & STABLE\n **********************************************************************/\n\n// Inputs\nconst loopVideoUrl = $input.item.json['Loop Video Download URL'];\nconst audioUrl = $input.item.json['Voiceover Download URL'];\nconst srtUrl = $input.item.json['SRT Download URL'];\n\nconst inputs = [\n  { file_url: loopVideoUrl }, // 0: background video\n  { file_url: audioUrl }      // 1: audio\n];\n\nconst audioIndex = 1;\n\n// Build filter complex (no overlay, clean graph)\nlet filterComplex = \"[0:v]loop=-1:size=1800:start=0[mainloop];\";\n\n// Apply subtitles directly on main video\nfilterComplex += `[mainloop]subtitles='${srtUrl}':force_style='FontSize=30,PrimaryColour=&H00FFFF&,Alignment=2'[vout]`;\n\nconst outputOptions = [\n  { option: \"-map\", argument: \"[vout]\" },\n  { option: \"-map\", argument: `${audioIndex}:a` },\n  { option: \"-c:v\", argument: \"libx264\" },\n  { option: \"-crf\", argument: \"23\" },\n  { option: \"-preset\", argument: \"medium\" },\n  { option: \"-c:a\", argument: \"aac\" },\n  { option: \"-b:a\", argument: \"192k\" },\n  { option: \"-shortest\" },\n  { option: \"-f\", argument: \"mp4\" }\n];\n\nconst payload = {\n  inputs: inputs,\n  filters: [\n    {\n      filter: filterComplex\n    }\n  ],\n  outputs: [\n    {\n      options: outputOptions\n    }\n  ],\n  metadata: {\n    thumbnail: true,\n    filesize: true,\n    duration: true,\n    bitrate: true,\n    encoder: true\n  },\n  id: \"composed_video_\" + Date.now()\n};\n\nreturn payload;"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          784,
+          560
+        ],
+        "id": "7409b86e-2e13-4c3e-b66d-d52e50542c7d",
+        "name": "Prepare Render API Input for Final Video"
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "447d00a7-f531-43e8-8e9e-611ec9903a93",
+                "name": "Loop Video Download URL",
+                "value": "=http://minio:9000/{{ $('trigger').first().json['Storage Bucket'] }}/{{ $('trigger').first().json['Videos Folder Path'] }}/{{ $('trigger').first().json['Project Name'] }}-{{ $('trigger').first().json['Id'] }}/clips/loop-video.mp4",
+                "type": "string"
+              },
+              {
+                "id": "d8f999bc-beb6-4fb7-974c-d5999c848ae4",
+                "name": "Voiceover Download URL",
+                "value": "=http://minio:9000/{{ $('trigger').first().json['Storage Bucket'] }}/{{ $('trigger').first().json['Videos Folder Path'] }}/{{ $('trigger').first().json['Project Name'] }}-{{ $('trigger').first().json['Id'] }}/voiceover/complete-voiceover.mp3",
+                "type": "string"
+              },
+              {
+                "id": "71278169-8dfe-4034-8bfd-fad3da34b5f2",
+                "name": "SRT Download URL",
+                "value": "=http://minio:9000/{{ $('trigger').first().json['Storage Bucket'] }}/{{ $('trigger').first().json['Videos Folder Path'] }}/{{ $('trigger').first().json['Project Name'] }}-{{ $('trigger').first().json['Id'] }}/voiceover/transcript.srt",
+                "type": "string"
+              },
+              {
+                "id": "c025994b-d78b-4d2a-8833-5f2f7378a02c",
+                "name": "Overlay Download URL",
+                "value": "=http://minio:9000/youtube-channels/{{ $('trigger').first().json['Overlay Video'] }}",
+                "type": "string"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          608,
+          528
+        ],
+        "id": "379bcdf2-ebfe-4c94-be20-22720d539214",
+        "name": "Set Input Data for Final Video"
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "=http://nca-toolkit:8080/v1/ffmpeg/compose",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpHeaderAuth",
+          "sendQuery": true,
+          "queryParameters": {
+            "parameters": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify($json) }}",
+          "options": {
+            "timeout": 1000000000
+          }
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          960,
+          512
+        ],
+        "id": "9a89f892-31c7-4f87-b674-1e5d590784af",
+        "name": "Render Final Video",
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "Q08zMEaLNW0V3dVX",
+            "name": "NCA"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "url": "=http://{{ $json.response[0].file_url.replace(\"http://minio\", $('trigger').first().json['Video Render API'].replace('http://', '').replace(':8081', '')) }}",
+          "options": {
+            "response": {
+              "response": {
+                "responseFormat": "file"
+              }
+            }
+          }
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          1120,
+          544
+        ],
+        "id": "c2b9642f-6dd1-4284-a6bf-80571594fbd4",
+        "name": "Download Final Video"
+      },
+      {
+        "parameters": {
+          "operation": "upload",
+          "bucketName": "={{ $('trigger').first().json['Storage Bucket'] }}",
+          "fileName": "={{ $('trigger').first().json['Videos Folder Path'] }}/{{ $('trigger').first().json['Project Name'] }}-{{ $('trigger').first().json['Id'] }}/{{ $('trigger').first().json['Project Name'] }}-{{ $('trigger').first().json['Id'] }}.mp4",
+          "additionalFields": {}
+        },
+        "type": "n8n-nodes-base.s3",
+        "typeVersion": 1,
+        "position": [
+          608,
+          768
+        ],
+        "id": "ff1de777-d9c4-4eb4-99cc-b83453536bdd",
+        "name": "Upload Final Video to Project",
+        "credentials": {
+          "s3": {
+            "id": "Y6VNSCdFMLPaZDcm",
+            "name": "S3 account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "authentication": "nocoDbApiToken",
+          "operation": "update",
+          "projectId": "={{ $('trigger').first().json['Channel Base Name'] }}",
+          "table": "={{ $('trigger').first().json['Channel Table Name'] }}",
+          "fieldsUi": {
+            "fieldValues": [
+              {
+                "fieldName": "Id",
+                "fieldValue": "={{ $('trigger').first().json.Id }}"
+              },
+              {
+                "fieldName": "Status",
+                "fieldValue": "=Done on {{ $now.format('dd/LL/yyyy') }}"
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.nocoDb",
+        "typeVersion": 3,
+        "position": [
+          880,
+          768
+        ],
+        "id": "bbf7ca5e-4113-4e6a-8d0c-60e7d7350336",
+        "name": "Set Project Status to \"Done\"",
+        "credentials": {
+          "nocoDbApiToken": {
+            "id": "WmN6hkn9R0ppwpbH",
+            "name": "NocoDB Token account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "// ============================================\n// ADJUST THIS NUMBER TO FIX YOUR TIMING\n// ============================================\nconst SHIFT_MS = -600;  // Change this! Try -300, -500, -600, etc.\n// Negative = captions appear EARLIER\n// Positive = captions appear LATER\n// ============================================\n\n// Get your SRT data (adjust this line if needed)\nconst srtContent = $input.item.json.data;  \n// Other options:\n// const srtContent = $input.item.json[0].data;  // if format is [{\"data\": \"...\"}]\n// const srtContent = $input.item.json;  // if the whole input IS the SRT string\n\n// ==== YOU DON'T NEED TO TOUCH ANYTHING BELOW THIS LINE ====\n\n// Parse SRT timestamp to milliseconds\nfunction parseSrtTimestamp(timestamp) {\n    const parts = timestamp.split(':');\n    const hours = parseInt(parts[0]);\n    const minutes = parseInt(parts[1]);\n    const [seconds, milliseconds] = parts[2].split(',').map(n => parseInt(n));\n    return (hours * 3600000) + (minutes * 60000) + (seconds * 1000) + milliseconds;\n}\n\n// Format milliseconds to SRT timestamp\nfunction formatSrtTimestamp(totalMs) {\n    if (totalMs < 0) totalMs = 0;\n    const hours = Math.floor(totalMs / 3600000);\n    const minutes = Math.floor((totalMs % 3600000) / 60000);\n    const seconds = Math.floor((totalMs % 60000) / 1000);\n    const milliseconds = totalMs % 1000;\n    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')},${String(milliseconds).padStart(3, '0')}`;\n}\n\nconsole.log(`Step 1: Shifting all timestamps by ${SHIFT_MS}ms`);\n\n// First, apply the time shift\nlet shiftedSrt = srtContent.replace(\n    /(\\d{2}:\\d{2}:\\d{2},\\d{3})\\s*-->\\s*(\\d{2}:\\d{2}:\\d{2},\\d{3})/g,\n    (match, start, end) => {\n        const newStart = formatSrtTimestamp(parseSrtTimestamp(start) + SHIFT_MS);\n        const newEnd = formatSrtTimestamp(parseSrtTimestamp(end) + SHIFT_MS);\n        return `${newStart} --> ${newEnd}`;\n    }\n);\n\nconsole.log(`Step 2: Removing gaps between subtitles`);\n\n// Parse all subtitle blocks\nconst subtitleBlocks = [];\nconst blockPattern = /(\\d+)\\n(\\d{2}:\\d{2}:\\d{2},\\d{3})\\s*-->\\s*(\\d{2}:\\d{2}:\\d{2},\\d{3})\\n([\\s\\S]*?)(?=\\n\\d+\\n|\\n*$)/g;\nlet match;\n\nwhile ((match = blockPattern.exec(shiftedSrt)) !== null) {\n    subtitleBlocks.push({\n        index: match[1],\n        start: match[2],\n        end: match[3],\n        text: match[4].trim()\n    });\n}\n\nconsole.log(`Found ${subtitleBlocks.length} subtitles`);\n\n// Extend each subtitle's end time to the next subtitle's start time\nfor (let i = 0; i < subtitleBlocks.length - 1; i++) {\n    const currentEnd = parseSrtTimestamp(subtitleBlocks[i].end);\n    const nextStart = parseSrtTimestamp(subtitleBlocks[i + 1].start);\n    \n    // Only extend if there's a gap (next starts after current ends)\n    if (nextStart > currentEnd) {\n        subtitleBlocks[i].end = subtitleBlocks[i + 1].start;\n    }\n}\n\n// Rebuild the SRT file\nlet correctedSrt = '';\nfor (let i = 0; i < subtitleBlocks.length; i++) {\n    const block = subtitleBlocks[i];\n    correctedSrt += `${block.index}\\n`;\n    correctedSrt += `${block.start} --> ${block.end}\\n`;\n    correctedSrt += `${block.text}\\n\\n`;\n}\n\n// Show example\nif (subtitleBlocks.length > 0) {\n    console.log(`Example of first subtitle:`);\n    console.log(`${subtitleBlocks[0].start} --> ${subtitleBlocks[0].end}`);\n    console.log(`Text: ${subtitleBlocks[0].text.substring(0, 50)}...`);\n}\n\n// Return the corrected SRT\nreturn { srt: correctedSrt };"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          752,
+          240
+        ],
+        "id": "40402f54-8dfc-43d0-87e1-bc28d9c8d5f4",
+        "name": "Shift Transcript -600ms"
+      },
+      {
+        "parameters": {
+          "amount": 20
+        },
+        "type": "n8n-nodes-base.wait",
+        "typeVersion": 1.1,
+        "position": [
+          96,
+          256
+        ],
+        "id": "72281c58-8ebf-4fad-a9f6-f25198ca583d",
+        "name": "Wait 20 Sec",
+        "webhookId": "34ce6a35-62eb-46c2-8cf0-6992ac6d7071"
+      },
+      {
+        "parameters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "sfRyhHWhBrCqX2z5",
+            "mode": "id",
+            "cachedResultUrl": "/workflow/sfRyhHWhBrCqX2z5"
+          },
+          "workflowInputs": {
+            "mappingMode": "defineBelow",
+            "value": {},
+            "matchingColumns": [],
+            "schema": [],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": true
+          },
+          "options": {
+            "waitForSubWorkflow": false
+          }
+        },
+        "type": "n8n-nodes-base.executeWorkflow",
+        "typeVersion": 1.2,
+        "position": [
+          384,
+          752
+        ],
+        "id": "70a8aacc-5f8b-41d5-a1e0-4f30a32719df",
+        "name": "Voiceover Chunk Workflow"
+      },
+      {
+        "parameters": {
+          "options": {}
+        },
+        "type": "n8n-nodes-base.splitInBatches",
+        "typeVersion": 3,
+        "position": [
+          -1024,
+          496
+        ],
+        "id": "c5190454-3083-4371-962d-4053814d8121",
+        "name": "Loop Over Chunks"
+      },
+      {
+        "parameters": {
+          "content": "## 1. Voiceover Chunk Generation Loop (w/ Workers)",
+          "height": 480,
+          "width": 1424,
+          "color": 6
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -880,
+          480
+        ],
+        "id": "90539eb9-f39b-429d-9d86-e0902cbaa7ad",
+        "name": "Sticky Note"
+      },
+      {
+        "parameters": {
+          "content": "## 1.1 Wait for last Workers",
+          "height": 256,
+          "width": 864,
+          "color": 3
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -992,
+          176
+        ],
+        "id": "cc515490-d10b-4630-bf28-4314e21391aa",
+        "name": "Sticky Note1"
+      },
+      {
+        "parameters": {
+          "content": "## 2. Merge Voiceover Chunks into One File",
+          "height": 240,
+          "width": 1184,
+          "color": 4
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -112,
+          -48
+        ],
+        "id": "711ff3be-af19-4896-8202-38c6b0d66c00",
+        "name": "Sticky Note2"
+      },
+      {
+        "parameters": {
+          "content": "## 3. Generate Transcript from Voiceover",
+          "height": 256,
+          "width": 1392,
+          "color": 2
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -112,
+          208
+        ],
+        "id": "760f16d2-8757-4c22-adde-97852edf5c7a",
+        "name": "Sticky Note3"
+      },
+      {
+        "parameters": {
+          "content": "## 4. Render Final Video",
+          "height": 480,
+          "width": 720,
+          "color": 7
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          560,
+          480
+        ],
+        "id": "85d5f5b2-1a7c-4e7d-be7c-230334b928a0",
+        "name": "Sticky Note4"
+      },
+      {
+        "parameters": {
+          "content": "## 0. Start B-Roll Generation & Split Chunks",
+          "height": 208,
+          "width": 736,
+          "color": 5
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -1632,
+          448
+        ],
+        "id": "42e5a7b9-ddc3-44d0-9fdc-3205971afd7c",
+        "name": "Sticky Note5"
+      },
+      {
+        "parameters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "7QYhAD3JZomDZ1OU",
+            "mode": "id",
+            "cachedResultUrl": "/workflow/7QYhAD3JZomDZ1OU"
+          },
+          "workflowInputs": {
+            "mappingMode": "defineBelow",
+            "value": {},
+            "matchingColumns": [],
+            "schema": [],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": true
+          },
+          "options": {
+            "waitForSubWorkflow": false
+          }
+        },
+        "type": "n8n-nodes-base.executeWorkflow",
+        "typeVersion": 1.2,
+        "position": [
+          1360,
+          768
+        ],
+        "id": "21ffe12e-3c62-4c0e-9fb8-b512cd21e87b",
+        "name": "Execute YT upload"
+      },
+      {
+        "parameters": {
+          "mode": "raw",
+          "jsonOutput": "={\n  \"Video_Download_URL\": http://{{ $('Download Final Video').item.json.response[0].file_url.replace(\"http://minio\", $('trigger').first().json['Video Render API'].replace('http://', '').replace(':8081', '')) }},\n  \"Thumbnail_Download_URL\": http://{{ $('Download Final Video').item.json.response[0].thumbnail_url.replace(\"http://minio\", $('trigger').first().json['Video Render API'].replace('http://', '').replace(':8081', '')) }},\n \"Id\":{{ $json.Id }}\n}\n",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          1088,
+          768
+        ],
+        "id": "ef689c23-f50e-4010-bd2c-14270d3c1373",
+        "name": "Edit Fields"
+      }
+    ],
+    "connections": {
+      "trigger": {
+        "main": [
+          [
+            {
+              "node": "B-Roll Image Generation",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Aggregate": {
+        "main": [
+          [
+            {
+              "node": "Check Worker Status",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Switch": {
+        "main": [
+          [
+            {
+              "node": "Grab Transcript",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Wait 20 Sec",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "B-Roll Image Generation": {
+        "main": [
+          [
+            {
+              "node": "Split Script into Chunks",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Split Script into Chunks": {
+        "main": [
+          [
+            {
+              "node": "Loop Over Chunks",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Chunk Data": {
+        "main": [
+          [
+            {
+              "node": "Get Worker",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Get All Workers",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Get All Workers": {
+        "main": [
+          [
+            {
+              "node": "Check for \"Ready\" Workers",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Check for \"Ready\" Workers": {
+        "main": [
+          [
+            {
+              "node": "Get Worker",
+              "type": "main",
+              "index": 1
+            }
+          ],
+          [
+            {
+              "node": "Limit",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Limit": {
+        "main": [
+          [
+            {
+              "node": "Check Again in 10 Sec",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Check Again in 10 Sec": {
+        "main": [
+          [
+            {
+              "node": "Get All Workers",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Get Worker": {
+        "main": [
+          [
+            {
+              "node": "Set Input Data for Chunk",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Set Status from \"Ready\" to \"Processing\"",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Set Input Data for Chunk": {
+        "main": [
+          [
+            {
+              "node": "Wait for both Paths to Finish",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Set Status from \"Ready\" to \"Processing\"": {
+        "main": [
+          [
+            {
+              "node": "Wait for both Paths to Finish",
+              "type": "main",
+              "index": 1
+            }
+          ]
+        ]
+      },
+      "Wait for both Paths to Finish": {
+        "main": [
+          [
+            {
+              "node": "Voiceover Chunk Workflow",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Wait 30 Sec": {
+        "main": [
+          [
+            {
+              "node": "Grab All Workers",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Grab All Workers": {
+        "main": [
+          [
+            {
+              "node": "Aggregate",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Check Worker Status": {
+        "main": [
+          [
+            {
+              "node": "Limit2",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Limit1",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Limit1": {
+        "main": [
+          [
+            {
+              "node": "Wait 30 Sec",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Set Input Data for Voiceover Processing": {
+        "main": [
+          [
+            {
+              "node": "Prepare Render API Input for Voiceover",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Limit2": {
+        "main": [
+          [
+            {
+              "node": "Set Input Data for Voiceover Processing",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Prepare Render API Input for Voiceover": {
+        "main": [
+          [
+            {
+              "node": "Merge Voiceover Chunks into One mp3 File",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Merge Voiceover Chunks into One mp3 File": {
+        "main": [
+          [
+            {
+              "node": "Download Finished Voiceover",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Download Finished Voiceover": {
+        "main": [
+          [
+            {
+              "node": "Upload Voiceover File to Project",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Upload Voiceover File to Project": {
+        "main": [
+          [
+            {
+              "node": "Transcribe Audio (for Captions)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Transcribe Audio (for Captions)": {
+        "main": [
+          [
+            {
+              "node": "Wait 20 Sec",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Request Transcript": {
+        "main": [
+          [
+            {
+              "node": "Switch",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Grab Transcript": {
+        "main": [
+          [
+            {
+              "node": "Shift Transcript -600ms",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "JSON -> SRT-File": {
+        "main": [
+          [
+            {
+              "node": "Upload SRT-File to Project",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Upload SRT-File to Project": {
+        "main": [
+          [
+            {
+              "node": "Set Input Data for Final Video",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Prepare Render API Input for Final Video": {
+        "main": [
+          [
+            {
+              "node": "Render Final Video",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Set Input Data for Final Video": {
+        "main": [
+          [
+            {
+              "node": "Prepare Render API Input for Final Video",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Render Final Video": {
+        "main": [
+          [
+            {
+              "node": "Download Final Video",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Download Final Video": {
+        "main": [
+          [
+            {
+              "node": "Upload Final Video to Project",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Upload Final Video to Project": {
+        "main": [
+          [
+            {
+              "node": "Set Project Status to \"Done\"",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Set Project Status to \"Done\"": {
+        "main": [
+          [
+            {
+              "node": "Edit Fields",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Shift Transcript -600ms": {
+        "main": [
+          [
+            {
+              "node": "JSON -> SRT-File",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Wait 20 Sec": {
+        "main": [
+          [
+            {
+              "node": "Request Transcript",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Voiceover Chunk Workflow": {
+        "main": [
+          [
+            {
+              "node": "Loop Over Chunks",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Loop Over Chunks": {
+        "main": [
+          [
+            {
+              "node": "Limit1",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Chunk Data",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Edit Fields": {
+        "main": [
+          [
+            {
+              "node": "Execute YT upload",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "authors": "Nantagopal Chandrasekaran",
+    "name": "Version 42a45a40",
+    "description": "",
+    "autosaved": false
+  },
+  "tags": []
+}

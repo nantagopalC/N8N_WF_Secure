@@ -1,0 +1,643 @@
+{
+  "updatedAt": "2026-01-06T11:07:10.898Z",
+  "createdAt": "2025-12-28T15:49:25.351Z",
+  "id": "K5j9SBgtP3AoiKIO",
+  "name": "3. Packaging Workflow",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -144,
+        16
+      ],
+      "id": "3016f582-23bc-40a1-8b47-a1dccbfd9b94",
+      "name": "trigger"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "[\n  {\n    \"thumbnail_text\": \"Sohn meldet sich nach 13 Jahren Funkstille: „Als dein Sohn steht mir ein Teil des Lottogewinns zu!“\",\n    \"title\": \"Sohn fordert Erbe nach 13 Jahren Funkstille – dann zeige ich ihm die Wahrheit!\"\n  }\n]"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        896,
+        192
+      ],
+      "id": "55c6f0f9-5e0a-48c1-bddd-d5ccd40c5d03",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "url": "=https://www.youtube.com/oembed?url={{ $json['Source Video URL'] }}&format=json",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        16
+      ],
+      "id": "5c899206-27b0-4c7c-aeee-7bc0db2b8f8f",
+      "name": "Collect Video Information",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.thumbnail_url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        176,
+        16
+      ],
+      "id": "c01997af-75af-43bf-b088-a7559d2ad969",
+      "name": "Download Original Thumbnail",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "model": "google/gemma-3-12b-it:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        336,
+        192
+      ],
+      "id": "8a45c5a1-d295-40c0-9571-0bf9c87a35f7",
+      "name": "Free OpenRouter VL Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "AzPzP6rY61sFXiNR",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Title (for inspiration):\n{{ $('Download Original Thumbnail').first().json.title }}\n\nThumbnail Text (for inspiration):\n{{ $json.output }}\n\nGerman Script:\n{{ $('trigger').first().json.Script }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are an AI agent specialized in creating engaging YouTube video metadata in German, based on provided English references and a German script. Your task is to process the input Objects, where each object contains:\n\n\"thumbnail text\": An English thumbnail text (often dramatic and in all caps or mixed case).\n\"title\": An English video title.\n\"script\": The full German script of the story, which is inspired by but not identical to the English references.\n\nFor each object in the array, generate:\n\nA German thumbnail text inspired by the English one, but not a direct translation. Make it dramatic, engaging, and adjusted to fit the German script's details (e.g., change dollars to euros, use German number formatting like 7.000 Euro, adapt cultural or contextual elements). Use normal sentence capitalization (not all caps). Use German quotation marks like „xyz\". Keep it around the same length as the English one.\nA German title inspired by the English one, similar in style and structure to retain viral potential (e.g., provocative, emotional hooks), but adjusted to the script's specifics. Do not copy directly; make it original but evocative. Ensure the title is around 100 characters (including spaces). Use proper German capitalization and punctuation.\n\nABSOLUTE RULE - NO EXCEPTIONS: NEVER USE CHARACTER NAMES IN THE THUMBNAIL TEXT\nViewers have never heard this story before. They don't know who \"Laura\", \"Jonas\", \"Maria\", or any other character is. Using names is meaningless and confusing to them. Based on the German script given, generate an extremely hooky, suspenseful , curiosity filled , thumbnail text (4 - 7 words).\n\n\n\nWRONG EXAMPLES (NEVER DO THIS):\n\n❌ \"Laura will dich nicht dabei haben\"\n❌ \"Jonas sagte mir die Wahrheit\"\n❌ \"Maria rief mich an\"\n\nCORRECT EXAMPLES (ALWAYS DO THIS):\n\n✅ \"Meine Schwiegertochter will dich nicht dabei haben\"\n✅ \"Mein Sohn sagte mir die Wahrheit\"\n✅ \"Die Frau meines Sohnes rief mich an\"\n✅ \"Der Nachbar konfrontierte mich\"\n\nBefore you write any thumbnail text, check it: Does it contain ANY personal name? If yes, replace it immediately with a relationship descriptor (Schwiegertochter, mein Sohn, die Frau, der Mann, meine Mutter, etc.).\nBase your generations on the \"script\" for accuracy, ensuring they reflect the story's essence while drawing inspiration from the English thumbnail-text and title for tone and impact.\nOUTPUT FORMAT:\n\nReturn ONLY a raw JSON array\nNO markdown formatting, NO code blocks, NO wrapper objects\nJust the plain JSON array starting with [ and ending with ]\n\nDo not include the original English fields or the script in your output.\n\n\nFINAL OUTPUT FORMAT\n[\n  {\n    \"thumbnail_text\": \"Sohn meldet sich nach 13 Jahren Funkstille: „Als dein Sohn steht mir ein Teil des Lottogewinns zu!“\",\n    \"title\": \"Sohn fordert Erbe nach 13 Jahren Funkstille – dann zeige ich ihm die Wahrheit!\"\n  }\n]"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        704,
+        16
+      ],
+      "id": "e7e88a2d-10a0-4970-a7c8-1eeb0370e991",
+      "name": "Generate Packaging"
+    },
+    {
+      "parameters": {
+        "model": "mistralai/devstral-2512:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        704,
+        192
+      ],
+      "id": "817e6154-6faf-4020-b572-4e849c3c8d52",
+      "name": "Free OpenRouter Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "AzPzP6rY61sFXiNR",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "nocoDbApiToken",
+        "operation": "update",
+        "projectId": "={{ $('trigger').first().json['Channel Base Name'] }}",
+        "table": "={{ $('trigger').first().json['Channel Table Name'] }}",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldName": "=Id",
+              "fieldValue": "={{ $('trigger').first().json.Id }}"
+            },
+            {
+              "fieldName": "Video Packaging",
+              "fieldValue": "=Thumbnail Text:\n{{ $json.output[0].thumbnail_text }}\n\nTitle:\n{{ $json.output[0].title }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.nocoDb",
+      "typeVersion": 3,
+      "position": [
+        1104,
+        16
+      ],
+      "id": "fb0ed24f-c77e-4b18-98f8-4f1eaa78b212",
+      "name": "Add Packaging to Row",
+      "credentials": {
+        "nocoDbApiToken": {
+          "id": "WmN6hkn9R0ppwpbH",
+          "name": "NocoDB Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "OCR the text on this image. *Only* Reply with the OCR'd text. Also keep in mind the exact punctuation of the Images text. Do not include the Newlines (\\n) in your response.",
+        "options": {
+          "passthroughBinaryImages": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        336,
+        16
+      ],
+      "id": "143abb03-f2a3-4fed-8166-8e9e47ce940d",
+      "name": "Output Original Thumbnail Text"
+    },
+    {
+      "parameters": {
+        "content": "## Prepare Input Data",
+        "height": 208,
+        "width": 800,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -176,
+        -32
+      ],
+      "id": "e1279366-be5e-4972-8eb8-d41f9d43a568",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Generate Packaging & Add to Project",
+        "height": 208,
+        "width": 592,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        656,
+        -32
+      ],
+      "id": "264e0d49-c543-468e-b65d-977673f21d83",
+      "name": "Sticky Note1"
+    }
+  ],
+  "connections": {
+    "trigger": {
+      "main": [
+        [
+          {
+            "node": "Collect Video Information",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Generate Packaging",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Video Information": {
+      "main": [
+        [
+          {
+            "node": "Download Original Thumbnail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Original Thumbnail": {
+      "main": [
+        [
+          {
+            "node": "Output Original Thumbnail Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free OpenRouter VL Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Output Original Thumbnail Text",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Packaging": {
+      "main": [
+        [
+          {
+            "node": "Add Packaging to Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free OpenRouter Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Packaging",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Output Original Thumbnail Text": {
+      "main": [
+        [
+          {
+            "node": "Generate Packaging",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {
+    "trigger": [
+      {
+        "json": {
+          "Script": "Die Tür knallt hinter mir zu, der Wind reißt sie fast aus den Angeln, und ich stolpere rückwärts, die Hände gegen meinen Bauch gepresst, als könnte ich das Baby so vor dem Sturm schützen. \"Finn, warte!\", schreie ich, aber meine Stimme geht im Heulen des Windes unter. Regen peitscht mir ins Gesicht, kalt wie Nadelstiche, und ich blinzle, versuche ihn zu sehen, aber er ist schon fast bei seinem Auto. \"Bitte, Finn, lass uns das klären!\" Mein Herz hämmerte gegen die Rippen, als ich sehe, wie er die Autotür aufreißt. \"Ich kann nicht – ich will nicht mehr\", ruft er zurück, ohne sich umzudrehen. Die Worte treffen mich wie ein Schlag. \"Was? Du lässt mich hier einfach stehen? In diesem Wetter?\" Der Regen durchnässt mein Haar, klebt es mir an die Wangen, und ich zittere, aber nicht nur wegen der Kälte. \"Du hast gesagt, du willst das Baby nicht\", brüllt er, endlich dreht er sich zu mir um, sein Gesicht verzerrt vor Wut. \"Ich habe gesagt, ich bin nicht bereit! Das ist nicht dasselbe!\" Tränen mischen sich mit dem Regen auf meinen Wangen. \"Und was ist mit mir, Finn? Was ist mit uns?\" Er steigt ins Auto, startet den Motor. \"Es gibt kein 'uns' mehr, Sandra. Das ist vorbei.\" Die Tür knallt zu, der Motor heult auf, und dann fährt er davon, lässt mich allein zurück, mitten auf der Straße, im strömenden Regen, mit nichts als meinem Bauch, der sich anspannt, als würde auch er protestieren. Ich atme tief ein, versuche mich zu beruhigen, aber die Panik steigt in mir hoch. Das Baby. Ich muss an das Baby denken. Ich drehe mich um, sehe mein eigenes Auto, das mit plattem Reifen am Straßenrand steht – dank dem Nagel, über den ich vor zehn Minuten gefahren bin. Perfekt. Einfach perfekt. Ich beiße die Zähne zusammen, gehe zurück, reiße die Beifahrertür auf und greife nach meinem Handy. Kein Signal. Natürlich. Warum sollte es auch anders sein? Ich schließe die Augen, atme tief durch. Okay, Sandra, denk nach. Es gibt ein Haus da vorne, ich habe es gesehen, als wir angehalten haben. Vielleicht können sie mir helfen. Ich werfe einen Blick in Richtung des Hauses, das etwa hundert Meter entfernt im Dunkeln liegt, nur die Umrisse erkennbar. Der Wind pfeift um mich herum, und ich ziehe meine Jacke enger um mich. Los, beweg dich. Ich beginne zu laufen, aber der Wind drückt gegen mich, als würde er mich zurückhalten wollen. Jeder Schritt ist eine Qual, meine Jeans klebt an meinen Beinen, und meine Schuhe sind schon komplett durchnässt. Als ich endlich die Veranda erreiche, klopfe ich mit der Faust gegen die Tür, einmal, zweimal, dreimal. \"Hallo? Bitte, ist da jemand?\" Ich warte, klopfe noch einmal, lauter diesmal. \"Bitte, ich brauche Hilfe!\" Endlich höre ich Schritte hinter der Tür, dann wird sie einen Spaltbreit geöffnet. Ein Mann steht da, Mitte dreißig vielleicht, mit dunklen Augen, die mich misstrauisch mustern. \"Was wollen Sie?\" Seine Stimme ist rau, als hätte er lange nicht gesprochen. \"Mein Auto ist liegengeblieben, und ich brauche Hilfe. Bitte, ich bin schwanger und –\" \"Ich rufe Ihnen einen Abschleppdienst\", unterbricht er mich und beginnt die Tür zu schließen. \"Warten Sie!\" Ich stemme meine Hand gegen die Tür, und er erstarrt. \"Bitte, lassen Sie mich nicht hier stehen. Das Wetter ist zu schlimm, und ich habe kein Signal auf meinem Handy. Bitte.\" Er starrt mich an, sein Blick wandert zu meinem Bauch, dann zu meinem Gesicht. Sekunden vergehen, und ich spüre, wie die Kälte in meine Knochen kriecht. Endlich seufzt er, öffnet die Tür einen Spalt weiter. \"Fünf Minuten. Sie können sich aufwärmen, dann rufe ich jemanden an.\" \"Danke\", flüstere ich, als ich an ihm vorbeigehe, in die Wärme des Hauses. Die Tür fällt hinter mir ins Schloss, und ich stehe da, tropfnass, in einem fremden Flur, mit einem Mann, der mich clearly nicht hier haben will. Aber ich bin drinnen. Ich bin in Sicherheit. Zumindest für jetzt.\nIch stehe da, in diesem fremden Haus, tropfnass, und versuche mich zu sammeln, während der Mann – Lukas, wie er sich vorstellt – mir ein Handtuch hinhält, als wäre ich ein lästiges Haustier, das er widerwillig versorgt. \"Danke\", murmle ich und reibe mir das Haar trocken, während ich mich umsehe. Das Haus ist kalt, nicht nur wegen der Temperatur, sondern weil es so... leer wirkt. Keine Fotos an den Wänden, keine persönlichen Gegenstände, nur ein paar Bücher in einem Regal und ein Sofa, das aussieht, als würde es nie benutzt. \"Sie können sich da hinsetzen\", sagt Lukas und deutet auf besagtes Sofa. \"Ich rufe jetzt den Abschleppdienst.\" Er dreht sich um und geht in die Küche, lässt mich allein zurück. Ich setze mich, spüre, wie das Wasser aus meiner Kleidung auf das Leder des Sofas tropft, und zittere. Nicht nur wegen der Kälte, sondern weil ich mich so verloren fühle. Finn hat mich einfach verlassen. Wie kann er das tun? Wie kann er unser Baby einfach so im Stich lassen? Ich beiße mir auf die Lippe, versuche nicht zu weinen, aber die Tränen kommen trotzdem. Ich wische sie schnell weg, als Lukas zurückkommt, ein Telefon in der Hand. \"Der Abschleppdienst kommt in etwa einer Stunde\", sagt er, ohne mich anzusehen. \"Sie können bis dahin hierbleiben.\" \"Danke\", wiederhole ich, aber er nickt nur und geht wieder in die Küche. Ich höre, wie er etwas in den Schrank stellt, dann das Klirren von Geschirr. Vielleicht macht er mir einen Tee? Die Vorstellung ist fast lächerlich, aber ich klammere mich daran fest. Irgendetwas Normales in dieser verrückten Nacht. Ich stehe auf, folge ihm vorsichtig. Die Küche ist genauso kahl wie der Rest des Hauses, aber auf dem Herd steht ein Topf mit dampfendem Wasser. Lukas wirft einen Teebeutel hinein, ohne mich anzusehen. \"Zucker?\" Seine Stimme ist immer noch rau, aber weniger feindselig. \"Ein bisschen, bitte\", sage ich leise. Er nickt, holt einen Löffel und streut Zucker in eine Tasse. Dann gießt er das Wasser ein und schiebt mir die Tasse über den Tresen zu. \"Danke\", sage ich zum dritten Mal, und diesmal klingt es fast wie eine Entschuldigung. Er zuckt mit den Schultern, lehnt sich gegen die Arbeitsplatte und verschränkt die Arme. \"Sie sollten sich ausziehen\", sagt er plötzlich. Ich erstarre, die Tasse halb zum Mund geführt. \"Was?\" \"Ihre Kleidung\", erklärt er, als wäre es das Offensichtlichste der Welt. \"Sie sind nass. Sie werden sich erkälten. Ich habe ein paar Sachen, die Ihnen passen könnten.\" Oh. Oh. Mein Gesicht wird heiß, und ich spüre, wie ich rot werde. \"Äh, ja, vielleicht...\" Ich stelle die Tasse ab, unsicher, was ich tun soll. Er seufzt, als hätte ich gerade seine Geduld auf die Probe gestellt, und geht aus der Küche. \"Kommen Sie mit\", wirft er über die Schulter. Ich folge ihm einen Flur entlang zu einem kleinen Raum, der aussieht wie ein Gästezimmer. Er öffnet einen Schrank und holt ein Sweatshirt und eine Jogginghose heraus. \"Das sollte passen\", sagt er und legt sie auf das Bett. \"Das Bad ist da drüben. Sie können sich umziehen.\" \"Danke\", flüstere ich, aber er ist schon wieder verschwunden. Ich schließe die Tür hinter mir, ziehe mich schnell aus und wickle mich in die trockenen Klamotten. Sie sind zu groß, aber sie sind warm, und das ist im Moment alles, was zählt. Als ich zurück in die Küche komme, sitzt Lukas am Tisch, eine Tasse in der Hand. Er sieht mich an, und für einen Moment glaube ich, etwas in seinen Augen zu sehen – etwas, das wie Anerkennung aussieht, aber es ist so schnell wieder weg, dass ich mir nicht sicher bin. \"Fühlen Sie sich besser?\" \"Ja\", sage ich und setze mich ihm gegenüber. \"Danke. Wirklich.\" Er nickt, nimmt einen Schluck von seinem Tee. \"Sie haben gesagt, Sie sind schwanger\", sagt er plötzlich. Ich erstarre, meine Finger umklammern die Tasse. \"Ja.\" \"Und der Vater hat Sie einfach hier stehen lassen?\" Seine Stimme ist scharf, fast wütend. Ich nicke, spüre, wie die Tränen wieder kommen. \"Er... er wollte das Baby nicht.\" Lukas starrt mich an, sein Blick ist intensiv, fast durchdringend. \"Das ist nicht Ihr Ernst.\" \"Doch\", flüstere ich. \"Er hat gesagt, er ist nicht bereit. Dass er das nicht will.\" Lukas schnaubt, stellt seine Tasse mit einem Klirren ab. \"Männer\", murmelt er. \"Wir sind alle gleich.\" Ich sehe ihn an, versuche zu verstehen, was hinter dieser Bitterkeit steckt. \"Was ist mit Ihnen?\", frage ich leise. \"Warum leben Sie hier allein, in diesem... leeren Haus?\" Er erstarrt, sein Blick wird kalt. \"Das geht Sie nichts an.\" Ich beiße mir auf die Lippe, bereue schon, dass ich gefragt habe. \"Tut mir leid. Ich wollte nicht –\" \"Schon gut\", unterbricht er mich, steht abrupt auf. \"Sie sollten versuchen, ein bisschen zu schlafen. Der Abschleppdienst kommt bald.\" Ich nicke, stehe auch auf. \"Danke. Für alles.\" Er nickt, aber er sieht mich nicht an. Ich gehe zurück ins Gästezimmer, setze mich auf das Bett und atme tief durch. Was zum Teufel ist gerade passiert? Warum fühle ich mich so... verbunden mit diesem Fremden? Ich schüttele den Kopf, versuche die Gedanken zu vertreiben. Ich sollte schlafen. Nur ein bisschen. Ich lege mich hin, ziehe die Decke über mich und schließe die Augen. Aber statt Schlaf kommt nur ein Wirbel von Gedanken. Finn. Das Baby. Lukas. Und die Frage, die ich mir nicht beantworten kann: Warum fühlt es sich an, als wäre mein Leben gerade in tausend Stücke zerbrochen – und als wäre dieser Fremde der Einzige, der es wieder zusammenfügen könnte?\nIch wache auf, und für einen Moment weiß ich nicht, wo ich bin. Das Licht fällt durch ein fremdes Fenster, und ich spüre das Gewicht einer Decke auf mir, die nicht meine ist. Dann kommt alles zurück: der Sturm, Finn, der mich verlassen hat, Lukas, der mich widerwillig aufgenommen hat. Ich setze mich auf, reibe mir die Augen und sehe mich um. Das Gästezimmer ist immer noch kahl, aber irgendwie fühlt es sich weniger kalt an als gestern Nacht. Vielleicht liegt es an dem schwachen Sonnenlicht, das durch die Vorhänge sickert, oder vielleicht liegt es daran, dass ich nicht mehr zittere – weder vor Kälte noch vor Angst.\n\nIch stehe auf, strecke mich und gehe zur Tür. Als ich sie öffne, höre ich Geräusche aus der Küche – das Klirren von Geschirr, das Zischen von etwas, das in einer Pfanne brät. Mein Magen knurrt sofort. Ich folge dem Geruch von Kaffee und Speck, bleibe aber im Türrahmen stehen, unsicher, ob ich stören sollte. Lukas steht am Herd, den Rücken zu mir gewandt, ein Handtuch über der Schulter. Er trägt ein einfaches weißes T-Shirt und Jeans, und irgendwie sieht er weniger bedrohlich aus als gestern Nacht. Vielleicht liegt es daran, dass er nicht mehr diesen eisigen Blick hat.\n\n\"Guten Morgen\", sage ich leise, und er dreht sich um, als hätte ich ihn erschreckt. Seine Augen weiten sich für einen Moment, dann nickt er kurz. \"Sie sind wach.\" \"Ja\", antworte ich und trete näher. \"Es tut mir leid, wenn ich Sie gestört habe. Ich wollte nur... danke sagen. Für gestern Nacht.\" Er zuckt mit den Schultern, wendet sich wieder dem Herd zu. \"Kein Problem. Setzen Sie sich. Das Frühstück ist gleich fertig.\" Ich zögere, aber dann setze ich mich an den kleinen Küchentisch. \"Sie müssen nicht –\" \"Ich weiß\", unterbricht er mich, ohne mich anzusehen. \"Aber ich habe Hunger, und Sie sehen aus, als könnten Sie etwas Essen vertragen.\" Ich beiße mir auf die Lippe, nicke. \"Danke.\" Schweigen breitet sich zwischen uns aus, während er die Pfanne schwenkt und dann den Inhalt auf zwei Teller verteilt. Er stellt einen vor mich hin – Rührei, Speck, Toast. Einfaches Essen, aber es sieht himmlisch aus. \"Kaffee?\" \"Ja, bitte\", sage ich und nehme einen Schluck von dem dampfenden Gebräu, das er mir einschenkt. Es ist stark, genau wie ich es mag. Wir essen schweigend, und ich spüre, wie die Wärme des Essens und des Kaffees mich von innen heraus aufwärmt. Es ist seltsam, hier mit diesem Fremden zu sitzen, in seinem Haus, nach allem, was gestern passiert ist. Aber es fühlt sich auch... richtig an. Irgendwie.\n\nNach ein paar Minuten bricht Lukas das Schweigen. \"Der Abschleppdienst hat angerufen. Ihr Auto ist in der Werkstatt. Sie können es heute Nachmittag abholen.\" Ich nicke, spüre, wie ein Kloß in meinem Hals entsteht. \"Danke. Für alles.\" Er sieht mich an, sein Blick ist intensiv, fast durchdringend. \"Was werden Sie jetzt tun?\" Die Frage trifft mich unerwartet, und ich zögere. \"Ich... ich weiß es nicht. Ich muss mit Finn reden, denke ich. Aber ich weiß nicht, was ich sagen soll.\" Lukas schnaubt, stellt seine Gabel ab. \"Was gibt es da schon zu sagen? Er hat Sie im Stich gelassen. Das sagt doch schon alles.\" Ich beiße mir auf die Lippe, spüre, wie die Tränen wieder kommen. \"Es ist nicht so einfach. Wir waren zusammen, seit wir sechzehn waren. Ich dachte... ich dachte, wir würden für immer zusammenbleiben.\" \"Und jetzt?\" Seine Stimme ist leise, fast sanft. Ich schüttele den Kopf, wische mir eine Träne weg. \"Jetzt weiß ich es nicht mehr. Vielleicht war alles nur eine Lüge. Vielleicht habe ich mich in etwas verliebt, das es nie gegeben hat.\" Lukas starrt mich an, und für einen Moment sehe ich etwas in seinen Augen – etwas, das wie Mitgefühl aussieht. Aber dann ist es wieder weg, und er steht auf, nimmt seinen Teller und stellt ihn in die Spüle. \"Sie sollten sich fertig machen. Ich bringe Sie zur Werkstatt.\" \"Das müssen Sie nicht –\" \"Ich weiß\", unterbricht er mich wieder. \"Aber ich werde es trotzdem tun.\"\n\nIch nicke, stehe auf und gehe ins Gästezimmer, um mich umzuziehen. Als ich zurückkomme, steht Lukas schon mit den Autorschlüsseln in der Hand da. \"Bereit?\" Ich nicke, folge ihm nach draußen. Die Sonne scheint, der Sturm von gestern Nacht ist vorbei, und die Welt sieht fast normal aus. Aber ich weiß, dass nichts mehr normal ist. Nicht für mich.\n\nDie Fahrt zur Werkstatt ist still, aber es ist ein angenehmes Schweigen. Keine Anspannung, keine Wut – nur zwei Menschen, die ihre eigenen Gedanken haben. Als wir ankommen, parkt Lukas vor dem Gebäude und dreht sich zu mir um. \"Danke\", sage ich leise. \"Für alles. Sie hätten mich nicht aufnehmen müssen, aber Sie haben es trotzdem getan.\" Er zuckt mit den Schultern, sieht mich nicht an. \"Es war nichts.\" \"Für mich war es alles\", flüstere ich. Er erstarrt, dreht sich dann langsam zu mir um. Seine Augen sind dunkel, fast schwarz, und ich spüre, wie mein Herz schneller schlägt. \"Warum?\", fragt er plötzlich. \"Warum bleiben Sie bei einem Mann, der Sie so behandelt?\" Die Frage trifft mich wie ein Schlag, und ich zögere. \"Weil... weil ich ihn liebe. Oder zumindest dachte, ich würde es tun.\" Lukas starrt mich an, sein Blick ist intensiv. \"Liebe ist kein Grund, sich so behandeln zu lassen.\" Ich beiße mir auf die Lippe, nicke. \"Ich weiß. Aber es ist schwer, loszulassen.\" Er seufzt, lehnt sich zurück. \"Ich weiß.\" Und in diesem Moment verstehe ich, dass er es wirklich weiß. Dass er seine eigenen Dämonen hat, seine eigenen Schmerzen. Dass er auch jemand ist, der geliebt und verloren hat.\n\nIch steige aus dem Auto, und Lukas folgt mir. Wir gehen zusammen in die Werkstatt, und als ich mein Auto sehe – repariert und bereit, mich nach Hause zu bringen –, spüre ich einen Stich in der Brust. Es ist Zeit, weiterzuziehen. Zeit, mich von Finn zu lösen. Zeit, mein eigenes Leben zu leben. Ich drehe mich zu Lukas um, der mich schweigend beobachtet. \"Danke\", sage ich noch einmal. \"Für alles.\" Er nickt, steckt die Hände in die Taschen. \"Pass auf dich auf, Sandra.\" Ich nicke, steige in mein Auto und starte den Motor. Als ich aus dem Parkplatz fahre, sehe ich Lukas im Rückspiegel stehen, seine Hände immer noch in den Taschen, sein Blick auf mich gerichtet. Und in diesem Moment weiß ich, dass ich ihn nie vergessen werde. Dass er mir gezeigt hat, dass es noch Güte in der Welt gibt – selbst in den dunkelsten Momenten.\n\nDie Fahrt nach Hause ist lang, und ich habe viel Zeit zum Nachdenken. Über Finn, über Lukas, über das Baby. Als ich endlich vor meinem Haus parke, sehe ich Finns Auto in der Einfahrt. Er steht auf der Veranda, die Hände in den Taschen, sein Blick unsicher. Ich atme tief durch, steige aus und gehe zu ihm. \"Sandra\", sagt er leise, als ich näher komme. \"Ich... ich wollte mich entschuldigen. Für gestern Nacht. Ich war ein Idiot.\" Ich sehe ihn an, spüre, wie die Wut in mir aufsteigt – aber auch die Traurigkeit. \"Ja, das warst du\", sage ich leise. \"Aber ich verstehe es. Ich verstehe, dass du Angst hast. Ich habe auch Angst. Aber wir können nicht einfach weglaufen, Finn. Nicht vor uns. Nicht vor dem Baby.\" Er beißt sich auf die Lippe, nickt. \"Ich weiß. Und ich... ich will versuchen, es besser zu machen. Wenn du mir noch eine Chance gibst.\" Ich atme tief durch, spüre, wie die Tränen wieder kommen. \"Ich weiß nicht, ob ich das kann, Finn. Nicht jetzt. Nicht nach dem, was passiert ist.\" Er nickt, seine Augen sind feucht. \"Ich verstehe. Aber ich werde hier sein. Wenn du bereit bist.\" Ich nicke, drehe mich um und gehe ins Haus. Als ich die Tür hinter mir schließe, spüre ich, wie etwas in mir bricht – aber auch, wie etwas Neues beginnt. Etwas Stärkeres. Etwas, das ich allein schaffen kann.\n\nIn den nächsten Wochen versuche ich, mein Leben wieder aufzubauen. Ich finde eine neue Wohnung, beginne einen neuen Job in einem kleinen Café in der Stadt. Es ist nicht einfach, aber es ist mein Leben. Mein eigenes Leben. Und langsam, aber sicher, beginne ich zu verstehen, dass ich stark genug bin, um allein zu sein. Dass ich nicht einen Mann brauche, um mich zu definieren.\n\nEines Tages, als ich nach der Arbeit nach Hause gehe, sehe ich eine vertraute Gestalt vor meinem Haus stehen. Lukas. Mein Herz macht einen Sprung, und ich bleibe stehen, unsicher, was ich tun soll. Er dreht sich um, sieht mich, und ein kleines Lächeln spielt um seine Lippen. \"Hallo, Sandra.\" \"Hallo\", flüstere ich. \"Was machst du hier?\" Er zuckt mit den Schultern, steckt die Hände in die Taschen. \"Ich war in der Gegend. Und ich dachte... vielleicht könnten wir einen Kaffee trinken. Wenn du willst.\" Ich sehe ihn an, spüre, wie mein Herz schneller schlägt. \"Ich würde das gerne\", sage ich leise. Und in diesem Moment weiß ich, dass dies der Beginn von etwas Neuem ist. Etwas Schönem. Etwas, das ich mir nie hätte vorstellen können.",
+          "Id": "1",
+          "Source Video URL": "https://www.youtube.com/watch?v=kLU6n26xTYM",
+          "Channel Table Name": "mzoriircxbwahk8",
+          "Channel Base Name": "pvnruzye7rnwmqu"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "versionId": "50102919-f5c7-4689-9018-27c67e972b9f",
+  "activeVersionId": "50102919-f5c7-4689-9018-27c67e972b9f",
+  "triggerCount": 0,
+  "shared": [
+    {
+      "updatedAt": "2025-12-28T15:49:25.351Z",
+      "createdAt": "2025-12-28T15:49:25.351Z",
+      "role": "workflow:owner",
+      "workflowId": "K5j9SBgtP3AoiKIO",
+      "projectId": "M3enN1bS40Alk4VU"
+    }
+  ],
+  "activeVersion": {
+    "updatedAt": "2026-01-06T11:07:15.684Z",
+    "createdAt": "2026-01-06T11:07:10.900Z",
+    "versionId": "50102919-f5c7-4689-9018-27c67e972b9f",
+    "workflowId": "K5j9SBgtP3AoiKIO",
+    "nodes": [
+      {
+        "parameters": {
+          "inputSource": "passthrough"
+        },
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.1,
+        "position": [
+          -144,
+          16
+        ],
+        "id": "3016f582-23bc-40a1-8b47-a1dccbfd9b94",
+        "name": "trigger"
+      },
+      {
+        "parameters": {
+          "jsonSchemaExample": "[\n  {\n    \"thumbnail_text\": \"Sohn meldet sich nach 13 Jahren Funkstille: „Als dein Sohn steht mir ein Teil des Lottogewinns zu!“\",\n    \"title\": \"Sohn fordert Erbe nach 13 Jahren Funkstille – dann zeige ich ihm die Wahrheit!\"\n  }\n]"
+        },
+        "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+        "typeVersion": 1.3,
+        "position": [
+          896,
+          192
+        ],
+        "id": "55c6f0f9-5e0a-48c1-bddd-d5ccd40c5d03",
+        "name": "Structured Output Parser"
+      },
+      {
+        "parameters": {
+          "url": "=https://www.youtube.com/oembed?url={{ $json['Source Video URL'] }}&format=json",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          0,
+          16
+        ],
+        "id": "5c899206-27b0-4c7c-aeee-7bc0db2b8f8f",
+        "name": "Collect Video Information",
+        "retryOnFail": true,
+        "maxTries": 5,
+        "waitBetweenTries": 5000
+      },
+      {
+        "parameters": {
+          "url": "={{ $json.thumbnail_url }}",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          176,
+          16
+        ],
+        "id": "c01997af-75af-43bf-b088-a7559d2ad969",
+        "name": "Download Original Thumbnail",
+        "retryOnFail": true,
+        "maxTries": 5,
+        "waitBetweenTries": 5000
+      },
+      {
+        "parameters": {
+          "model": "google/gemma-3-12b-it:free",
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+        "typeVersion": 1,
+        "position": [
+          336,
+          192
+        ],
+        "id": "8a45c5a1-d295-40c0-9571-0bf9c87a35f7",
+        "name": "Free OpenRouter VL Model",
+        "credentials": {
+          "openRouterApi": {
+            "id": "AzPzP6rY61sFXiNR",
+            "name": "OpenRouter account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "=Title (for inspiration):\n{{ $('Download Original Thumbnail').first().json.title }}\n\nThumbnail Text (for inspiration):\n{{ $json.output }}\n\nGerman Script:\n{{ $('trigger').first().json.Script }}",
+          "hasOutputParser": true,
+          "options": {
+            "systemMessage": "=You are an AI agent specialized in creating engaging YouTube video metadata in German, based on provided English references and a German script. Your task is to process the input Objects, where each object contains:\n\n\"thumbnail text\": An English thumbnail text (often dramatic and in all caps or mixed case).\n\"title\": An English video title.\n\"script\": The full German script of the story, which is inspired by but not identical to the English references.\n\nFor each object in the array, generate:\n\nA German thumbnail text inspired by the English one, but not a direct translation. Make it dramatic, engaging, and adjusted to fit the German script's details (e.g., change dollars to euros, use German number formatting like 7.000 Euro, adapt cultural or contextual elements). Use normal sentence capitalization (not all caps). Use German quotation marks like „xyz\". Keep it around the same length as the English one.\nA German title inspired by the English one, similar in style and structure to retain viral potential (e.g., provocative, emotional hooks), but adjusted to the script's specifics. Do not copy directly; make it original but evocative. Ensure the title is around 100 characters (including spaces). Use proper German capitalization and punctuation.\n\nABSOLUTE RULE - NO EXCEPTIONS: NEVER USE CHARACTER NAMES IN THE THUMBNAIL TEXT\nViewers have never heard this story before. They don't know who \"Laura\", \"Jonas\", \"Maria\", or any other character is. Using names is meaningless and confusing to them. Based on the German script given, generate an extremely hooky, suspenseful , curiosity filled , thumbnail text (4 - 7 words).\n\n\n\nWRONG EXAMPLES (NEVER DO THIS):\n\n❌ \"Laura will dich nicht dabei haben\"\n❌ \"Jonas sagte mir die Wahrheit\"\n❌ \"Maria rief mich an\"\n\nCORRECT EXAMPLES (ALWAYS DO THIS):\n\n✅ \"Meine Schwiegertochter will dich nicht dabei haben\"\n✅ \"Mein Sohn sagte mir die Wahrheit\"\n✅ \"Die Frau meines Sohnes rief mich an\"\n✅ \"Der Nachbar konfrontierte mich\"\n\nBefore you write any thumbnail text, check it: Does it contain ANY personal name? If yes, replace it immediately with a relationship descriptor (Schwiegertochter, mein Sohn, die Frau, der Mann, meine Mutter, etc.).\nBase your generations on the \"script\" for accuracy, ensuring they reflect the story's essence while drawing inspiration from the English thumbnail-text and title for tone and impact.\nOUTPUT FORMAT:\n\nReturn ONLY a raw JSON array\nNO markdown formatting, NO code blocks, NO wrapper objects\nJust the plain JSON array starting with [ and ending with ]\n\nDo not include the original English fields or the script in your output.\n\n\nFINAL OUTPUT FORMAT\n[\n  {\n    \"thumbnail_text\": \"Sohn meldet sich nach 13 Jahren Funkstille: „Als dein Sohn steht mir ein Teil des Lottogewinns zu!“\",\n    \"title\": \"Sohn fordert Erbe nach 13 Jahren Funkstille – dann zeige ich ihm die Wahrheit!\"\n  }\n]"
+          }
+        },
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeVersion": 2.1,
+        "position": [
+          704,
+          16
+        ],
+        "id": "e7e88a2d-10a0-4970-a7c8-1eeb0370e991",
+        "name": "Generate Packaging"
+      },
+      {
+        "parameters": {
+          "model": "mistralai/devstral-2512:free",
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+        "typeVersion": 1,
+        "position": [
+          704,
+          192
+        ],
+        "id": "817e6154-6faf-4020-b572-4e849c3c8d52",
+        "name": "Free OpenRouter Model",
+        "credentials": {
+          "openRouterApi": {
+            "id": "AzPzP6rY61sFXiNR",
+            "name": "OpenRouter account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "authentication": "nocoDbApiToken",
+          "operation": "update",
+          "projectId": "={{ $('trigger').first().json['Channel Base Name'] }}",
+          "table": "={{ $('trigger').first().json['Channel Table Name'] }}",
+          "fieldsUi": {
+            "fieldValues": [
+              {
+                "fieldName": "=Id",
+                "fieldValue": "={{ $('trigger').first().json.Id }}"
+              },
+              {
+                "fieldName": "Video Packaging",
+                "fieldValue": "=Thumbnail Text:\n{{ $json.output[0].thumbnail_text }}\n\nTitle:\n{{ $json.output[0].title }}"
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.nocoDb",
+        "typeVersion": 3,
+        "position": [
+          1104,
+          16
+        ],
+        "id": "fb0ed24f-c77e-4b18-98f8-4f1eaa78b212",
+        "name": "Add Packaging to Row",
+        "credentials": {
+          "nocoDbApiToken": {
+            "id": "WmN6hkn9R0ppwpbH",
+            "name": "NocoDB Token account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "OCR the text on this image. *Only* Reply with the OCR'd text. Also keep in mind the exact punctuation of the Images text. Do not include the Newlines (\\n) in your response.",
+          "options": {
+            "passthroughBinaryImages": true
+          }
+        },
+        "type": "@n8n/n8n-nodes-langchain.agent",
+        "typeVersion": 2.1,
+        "position": [
+          336,
+          16
+        ],
+        "id": "143abb03-f2a3-4fed-8166-8e9e47ce940d",
+        "name": "Output Original Thumbnail Text"
+      },
+      {
+        "parameters": {
+          "content": "## Prepare Input Data",
+          "height": 208,
+          "width": 800,
+          "color": 6
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          -176,
+          -32
+        ],
+        "id": "e1279366-be5e-4972-8eb8-d41f9d43a568",
+        "name": "Sticky Note"
+      },
+      {
+        "parameters": {
+          "content": "## Generate Packaging & Add to Project",
+          "height": 208,
+          "width": 592,
+          "color": 3
+        },
+        "type": "n8n-nodes-base.stickyNote",
+        "typeVersion": 1,
+        "position": [
+          656,
+          -32
+        ],
+        "id": "264e0d49-c543-468e-b65d-977673f21d83",
+        "name": "Sticky Note1"
+      }
+    ],
+    "connections": {
+      "trigger": {
+        "main": [
+          [
+            {
+              "node": "Collect Video Information",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Structured Output Parser": {
+        "ai_outputParser": [
+          [
+            {
+              "node": "Generate Packaging",
+              "type": "ai_outputParser",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Collect Video Information": {
+        "main": [
+          [
+            {
+              "node": "Download Original Thumbnail",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Download Original Thumbnail": {
+        "main": [
+          [
+            {
+              "node": "Output Original Thumbnail Text",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Free OpenRouter VL Model": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "Output Original Thumbnail Text",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Generate Packaging": {
+        "main": [
+          [
+            {
+              "node": "Add Packaging to Row",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Free OpenRouter Model": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "Generate Packaging",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Output Original Thumbnail Text": {
+        "main": [
+          [
+            {
+              "node": "Generate Packaging",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "authors": "Nantagopal Chandrasekaran",
+    "name": "Version 50102919",
+    "description": "",
+    "autosaved": false
+  },
+  "tags": []
+}
